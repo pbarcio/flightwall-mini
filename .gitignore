@@ -1,0 +1,6 @@
+# yours, not ours: addresses, keys and what the wall collects
+deploy.env
+/data/
+config.json
+*.bin
+__pycache__/

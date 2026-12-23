@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0f12">
+<title>The Wall</title>
+<style>
+:root{--bg:#0e0f12;--raised:#17191e;--line:#26292f;--ink:#f1f2f4;--soft:#9ba1ac;--amber:#ffb224;--green:#4ade80;--red:#ff7a6b;--field:#1e2127;--pad:16px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* the wall stays in view; what it can do scrolls under it */
+#top{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px;border-bottom:1px solid var(--line)}
+#stage{position:relative;background:#000;border-radius:8px;padding:1%;box-shadow:0 0 0 1px #2c3037}
+#led{position:relative;width:100%;aspect-ratio:2/1}
+#led canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#glow{filter:blur(7px) saturate(1.3);opacity:.5}
+#stage:fullscreen{border-radius:0;display:flex;align-items:center;justify-content:center;padding:0 1%}
+#stage:fullscreen #led{width:min(100%,196vh)}
+#caption{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:6px;font-size:14px;color:var(--soft)}
+#caption b{color:var(--ink);font-weight:600}
+#what{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#full{background:none;border:0;color:var(--soft);padding:8px;margin:-8px;cursor:pointer;line-height:0;border-radius:8px}
+main{padding:8px var(--pad) calc(96px + env(safe-area-inset-bottom))}
+
+nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;background:#131519;border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+nav a{flex:1;min-width:0;display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:10px;color:var(--soft);text-decoration:none;font-size:12px;position:relative}
+nav a[aria-current]{color:var(--amber)}
+nav svg,#full svg,.show svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav .mark{position:absolute;top:5px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--red)}
+
+h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+h2{font-size:14px;font-weight:600;color:var(--soft);margin:22px 0 4px}
+section>h2:first-child{margin-top:12px}
+.list{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.t span,.note{display:block;color:var(--soft);font-size:14px}
+.t .on{color:var(--amber)}
+.note{margin:10px 0 0}
+.note a{color:inherit}
+h2+.note{margin:0 0 8px}
+.grip{flex:none;width:36px;height:44px;margin:0 -4px 0 -10px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#6d7480;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grip:hover{color:var(--ink)}
+.grip svg{width:18px;height:18px;fill:currentColor}
+.lift{position:relative;z-index:1;background:var(--raised);box-shadow:0 6px 20px #0009;border-radius:10px;border-bottom-color:transparent}
+.lift .grip{cursor:grabbing;color:var(--amber)}
+.off .t{color:var(--soft)}
+.show{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--soft);cursor:pointer}
+.show:hover{background:var(--raised);color:var(--ink)}
+.switch{appearance:none;flex:none;width:48px;height:28px;border-radius:14px;background:#3a3f48;position:relative;margin:0;cursor:pointer;transition:background .15s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch:checked{background:var(--amber)}.switch:checked::after{transform:translateX(20px)}
+.btn{background:var(--field);border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:hover{background:#292d35}
+.btn.main{background:var(--amber);color:#1d1300;font-weight:600}.btn.main:hover{background:#ffc04d}
+.btn:disabled{opacity:.5;cursor:default}
+.in{width:100%;min-height:44px;background:var(--field);border:1px solid transparent;border-radius:10px;padding:9px 12px}
+.in:focus{border-color:var(--amber);outline:0}
+.in::placeholder{color:#7c828d}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 0}
+form label{display:grid;gap:5px;font-size:14px;color:var(--soft);min-width:0}
+form label .in{font-size:16px;color:var(--ink)}
+form .wide{grid-column:1/-1}
+.err{color:var(--red);font-size:14px;margin:0}
+.err:empty{display:none}
+
+.slide{padding:12px 0;border-bottom:1px solid var(--line)}
+.slide label{display:flex;justify-content:space-between;gap:12px}
+.slide output{color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{appearance:none;width:100%;height:32px;margin:4px 0 0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--amber) var(--at,50%),#3a3f48 var(--at,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:0}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#3a3f48}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--amber)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0}
+
+.finder{padding:12px 0;border-bottom:1px solid var(--line)}
+.hits{display:grid;margin-top:6px}
+.hits button{text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer}
+.hits button:hover{background:var(--raised)}
+.hits b{display:inline-block;min-width:46px;color:var(--amber)}
+.state{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px;text-align:right}
+.state::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.state.bad{color:var(--red)}.state.bad::before{background:var(--red)}
+.state.off::before{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}
+.open{padding:0 0 16px;border-bottom:1px solid var(--line)}
+.row:has(+.open:not([hidden])){border-bottom:0}
+.steps{margin:0 0 12px;padding-left:20px;color:var(--soft);font-size:14px}
+.steps b{color:var(--ink);font-weight:500}.steps a{color:var(--amber)}
+details{border-bottom:1px solid var(--line)}
+summary{display:flex;align-items:center;min-height:60px;cursor:pointer;list-style:none;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.name{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0}
+.name span{min-width:0;overflow-wrap:anywhere}.name .in{max-width:170px}
+#toast{position:fixed;z-index:4;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:#f1f2f4;color:#121316;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.18s;max-width:calc(100vw - 32px)}
+#toast.up{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:920px){
+  body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,1fr);gap:0 40px;max-width:1240px;margin:0 auto;padding:0 28px;align-items:start}
+  #top{top:0;border:0;padding:32px 0 0;grid-row:1/3}
+  nav{position:sticky;top:0;bottom:auto;grid-column:2;background:var(--bg);border:0;border-bottom:1px solid var(--line);padding:26px 0 0;gap:20px;justify-content:flex-start}
+  nav a{flex:none;font-size:15px;font-weight:500;padding:8px 0 12px;border-radius:0}
+  nav a[aria-current]{box-shadow:inset 0 -2px var(--amber);color:var(--ink)}
+  nav svg{display:none}nav .mark{left:auto;right:-11px;top:9px}
+  main{grid-column:2;padding:0 0 48px}
+  #toast{bottom:28px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>The Wall</h1>
+  <div id="stage"><div id="led" role="img" aria-label="Live picture of the wall"><canvas id="glow" width="128" height="64"></canvas><canvas id="dots"></canvas></div></div>
+  <div id="caption"><span id="what" role="status">Connecting…</span><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4"/></svg></button></div>
+</div>
+<nav aria-label="Sections">
+  <a href="#screens"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M8 20h8"/></svg>Screens</a>
+  <a href="#flights"><svg viewBox="0 0 24 24"><path d="M12 3c-.9 0-1.500 1-1.500 2.300v4L3 14v2l7.500-2.200v4L8.300 19.500V21l3.700-1 3.700 1v-1.500l-2.200-1.700v-4L21 16v-2l-7.500-4.700v-4C13.500 4 12.900 3 12 3z"/></svg>Flights</a>
+  <a href="#settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</a>
+  <a href="#connections"><svg viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/></svg>Connections<i class="mark" id="mark" hidden></i></a>
+</nav>
+<main>
+<section id="s-screens">
+  <h2>Speed</h2><div class="list" id="speed"></div>
+  <h2>In turn</h2><p class="note">Drag to change the order. Screens with nothing to show are skipped.</p><div class="list" id="turns"></div>
+  <h2>Jumps the line</h2><p class="note">Comes up the moment it happens. Then the wall goes on where it was.</p><div class="list" id="news"></div>
+</section>
+
+<section id="s-flights" hidden>
+  <h2>Followed flights</h2><div class="list" id="flightList"></div>
+  <h2>Follow a flight</h2>
+  <form id="add"><label>Who is on it<input class="in" name="who" maxlength="24" autocomplete="off" placeholder="Sarah" required></label><label>Flight number<input class="in" name="flight" placeholder="DL225" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+  <label class="wide">Day it leaves<input class="in" type="date" name="date" required></label><p class="err wide" id="flightErr" role="alert"></p><button class="btn main wide">Follow</button></form>
+  <p class="note" id="pickNote"></p>
+</section>
+
+<section id="s-settings" hidden>
+  <h2>Airport</h2>
+  <div class="list"><div class="row"><div class="t" id="airportNow"></div><button class="btn" id="airportChange" aria-expanded="false" aria-controls="finder">Change</button></div>
+  <div class="finder" id="finder" hidden><input class="in" id="airportQ" type="search" placeholder="City, name or code" aria-label="Find an airport" autocomplete="off" spellcheck="false"><div class="hits" id="hits"></div></div></div>
+  <h2>Light</h2><div class="list" id="light"></div>
+  <h2>Planes over the house</h2><div class="list" id="planes"></div>
+  <h2>Picking someone up</h2><div class="list" id="pick"></div>
+  <h2>People</h2>
+  <div class="list"><details><summary><div class="t">Names for Plex users<span>What the wall calls them</span></div></summary><div id="names" style="padding-bottom:12px"></div></details></div>
+</section>
+
+<section id="s-connections" hidden>
+  <h2>Connections</h2><div class="list" id="links"></div>
+  <p class="note" id="seen"></p>
+  <p class="note">Plane positions: <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>. Timetable: <a href="https://www.flightaware.com/" target="_blank" rel="noopener">FlightAware</a>.</p>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id), W=128, H=64;
+const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props))k.includes("-")?n.setAttribute(k,v):n[k]=v;n.append(...kids.filter(k=>k!=null));return n};
+const many=(n,one,more)=>n===1?`1 ${one}`:`${n} ${more||one+"s"}`;
+let st=null;
+
+/* ---- the wall: each LED is a round dot, with a soft glow behind it ---- */
+const small=$("glow").getContext("2d"), dots=$("dots"), ctx=dots.getContext("2d"), pic=small.createImageData(W,H);
+let mask=null, last=null;
+function size(){
+  const css=$("led").clientWidth*devicePixelRatio, k=Math.max(2,Math.min(16,Math.round(css/W)));
+  if(dots.width===W*k&&mask)return; dots.width=W*k; dots.height=H*k;
+  const cell=document.createElement("canvas"); cell.width=cell.height=k; const c=cell.getContext("2d");
+  c.fillStyle="#000"; c.fillRect(0,0,k,k); c.globalCompositeOperation="destination-out"; c.beginPath(); c.arc(k/2,k/2,k*(k<4?.56:.44),0,7); c.fill();
+  mask=ctx.createPattern(cell,"repeat"); if(last)paint(last);
+}
+function paint(buf){
+  last=buf; const v=new Uint8Array(buf), p=pic.data;
+  for(let i=0,j=0;i<v.length;i+=2,j+=4){const n=v[i]|v[i+1]<<8, r=n>>11, g=n>>5&63, b=n&31;
+    p[j]=Math.max(13,r*255/31); p[j+1]=Math.max(14,g*255/63); p[j+2]=Math.max(16,b*255/31); p[j+3]=255}
+  small.putImageData(pic,0,0); ctx.imageSmoothingEnabled=false; ctx.globalCompositeOperation="copy"; ctx.drawImage($("glow"),0,0,dots.width,dots.height);
+  ctx.globalCompositeOperation="source-over"; ctx.fillStyle=mask; ctx.fillRect(0,0,dots.width,dots.height);
+}
+new ResizeObserver(size).observe($("led"));
+let wait=1000;
+function connect(){
+  const ws=new WebSocket(location.origin.replace(/^http/,"ws")+"/ws"); ws.binaryType="arraybuffer";
+  ws.onopen=()=>{wait=1000};
+  ws.onmessage=e=>{if(typeof e.data==="string")update(JSON.parse(e.data));else{size();paint(e.data)}};
+  ws.onclose=()=>{$("what").textContent="The server isn't answering. Trying again…";setTimeout(connect,wait);wait=Math.min(15000,wait*1.7)};
+}
+$("full").onclick=()=>$("stage").requestFullscreen(); if(!$("stage").requestFullscreen)$("full").hidden=true;
+
+/* ---- talking to the server ---- */
+async function send(method,url,body){
+  const r=await fetch(url,{method,headers:{"X-Wall":"1","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({})); if(!r.ok)throw new Error(d.error||"That didn't work. Try again."); return d;
+}
+let hide; const toast=text=>{$("toast").textContent=text;$("toast").classList.add("up");clearTimeout(hide);hide=setTimeout(()=>$("toast").classList.remove("up"),2600)};
+const save=(b,quiet)=>send("POST","/api/settings",b).then(s=>{update(s);if(!quiet)toast("Saved")}).catch(e=>{toast(e.message);if(st)update(st)});
+
+/* ---- sections ---- */
+const TABS=["screens","flights","settings","connections"];
+function go(){
+  const at=TABS.includes(location.hash.slice(1))?location.hash.slice(1):TABS[0];
+  for(const t of TABS){
+    $("s-"+t).hidden=t!==at;
+    const a=document.querySelector(`nav a[href="#${t}"]`);
+    t===at?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
+  }
+  scrollTo(0,0);
+}
+addEventListener("hashchange",go); go();
+
+/* ---- screens: what it is, what is going on there, show it now, on or off ---- */
+const live=k=>st.live[k]||0;
+const apps=()=>st.stories==="off"?"Plex":"Plex or Stories";
+const counts=(...l)=>l.filter(([n])=>n).map(([n,...w])=>w.length>1?many(n,...w):`${n} ${w[0]}`).join(", ");
+const TURNS={
+  overhead:["Planes overhead",()=>live("overhead")?many(live("overhead"),"plane")+" over the house now":"None right now"],
+  airport:["Airport board",()=>`Arrivals and departures at ${st.airport.code}`],
+  playing:["Now playing",()=>live("playing")?many(live("playing"),"person","people")+" on "+apps():"Nobody is on "+apps()],
+  tracked:["Followed flights",()=>live("tracked")?many(live("tracked"),"flight"):"Nobody is flying"],
+  pickup:["Picking someone up",()=>"Jumps the line when it's time to leave"],
+  board:["Arrivals at home",()=>counts([st.live.board[0],"on the way"],[st.live.board[1],"new"],[st.live.board[2],"coming up"])||"No new shows, movies or books"],
+  home:["Clock and weather",()=>"Always there"]};
+const NEWS={
+  new_plane:["A plane comes over",()=>`Within ${many(st.settings.radius,"mile")} of the house`],
+  rare:["Rare planes",()=>"Military, emergencies, a type never seen here"],
+  friend_overhead:["Someone you know overhead",()=>"When a flight you follow passes by"],
+  started:["Someone pressed play",()=>"On "+apps()],
+  arrived:["Something new at home",()=>"A show, movie or book just came in"],
+  doorbell:["Doorbell",()=>"When somebody rings"]};
+const LABEL={...Object.fromEntries(Object.entries({...TURNS,...NEWS}).map(([k,[n]])=>[k,n])),setup:"Wi-Fi setup",blank:"Nothing to show"};
+const parts={};
+for(const [box,list] of [["turns",TURNS],["news",NEWS]])for(const [k,[n,note]] of Object.entries(list)){
+  const out=el("span"), sw=el("input",{type:"checkbox",className:"switch",id:"sw-"+k,"aria-label":n,onchange:()=>save({show:{[k]:sw.checked}},true)});
+  const show=el("button",{className:"show",title:"Show an example now","aria-label":`Show an example of ${n} on the wall`,onclick:()=>send("POST","/api/show/"+k).catch(e=>toast(e.message))});
+  show.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></svg>';
+  const row=el("div",{className:"row"},el("label",{className:"t",htmlFor:"sw-"+k},n,out),show,sw);
+  if(box==="turns"){
+    const grip=el("button",{className:"grip",title:"Drag to move","aria-label":`Move ${n}. Use the up and down arrow keys`,onpointerdown:e=>drag(e,row),onkeydown:e=>{
+      const up=e.key==="ArrowUp"; if(!up&&e.key!=="ArrowDown")return; e.preventDefault();
+      const other=up?row.previousElementSibling:row.nextElementSibling; if(!other)return;
+      up?row.after(other):row.before(other); keepOrder(); toast(`${n}: ${[...$("turns").children].indexOf(row)+1} of ${$("turns").children.length}`)}});
+    grip.innerHTML='<svg viewBox="0 0 18 18"><circle cx="6" cy="4" r="1.500"/><circle cx="12" cy="4" r="1.500"/><circle cx="6" cy="9" r="1.500"/><circle cx="12" cy="9" r="1.500"/><circle cx="6" cy="14" r="1.500"/><circle cx="12" cy="14" r="1.500"/></svg>';
+    row.prepend(grip); row.dataset.k=k;
+  }
+  parts[k]={note:out,say:note,sw,row}; $(box).append(row);
+}
+let dragging=false, ordering;
+const keepOrder=()=>{clearTimeout(ordering);ordering=setTimeout(()=>{ordering=null;save({order:[...$("turns").children].map(r=>r.dataset.k)},true)},300)};
+function drag(e,row){
+  if(e.button)return; const grip=e.currentTarget, was=[...$("turns").children].map(r=>r.dataset.k).join();
+  grip.setPointerCapture(e.pointerId); dragging=true; row.classList.add("lift");
+  let y=e.clientY; const grab=y-row.getBoundingClientRect().top;
+  const mid=r=>{const b=r.getBoundingClientRect();return b.top+b.height/2};
+  const place=()=>{
+    if(!dragging)return;
+    const top=matchMedia("(min-width:920px)").matches?70:$("top").getBoundingClientRect().bottom, low=innerHeight-90;
+    if(y<top+30)scrollBy(0,-7);else if(y>low-20)scrollBy(0,7);
+    row.style.transform=""; const h=row.offsetHeight, at=y-grab+h/2, up=row.previousElementSibling, down=row.nextElementSibling;
+    // the others move, not this one: a row that leaves the page for a moment loses the finger
+    if(up&&at<mid(up))row.after(up);else if(down&&at>mid(down))row.before(down);
+    const first=$("turns").getBoundingClientRect(), to=Math.max(first.top,Math.min(first.bottom-h,y-grab));
+    row.style.transform=`translateY(${to-row.getBoundingClientRect().top}px)`; requestAnimationFrame(place);
+  };
+  grip.onpointermove=e=>{y=e.clientY};
+  grip.onpointerup=grip.onpointercancel=()=>{dragging=false;row.style.transform="";row.classList.remove("lift");grip.onpointermove=grip.onpointerup=grip.onpointercancel=null;
+    if([...$("turns").children].map(r=>r.dataset.k).join()!==was)keepOrder()};
+  place();
+}
+
+/* ---- settings ---- */
+const minutes=v=>v+" min", percent=v=>v+"%";
+const SLIDES=[["speed","stay","Each screen stays",5,60,1,v=>v+" s"],["light","brightness","Brightness",5,100,1,percent],["light","dim_to","Brightness while the TV plays",0,100,1,v=>v?v+"%":"off"],["planes","radius","How far to look",2,40,1,v=>v+" mi"],["pick","drive","Drive to the airport",0,180,5,minutes],["pick","curb","From landing to the curb",0,90,5,minutes]];
+const dim=el("input",{type:"checkbox",className:"switch",id:"dim",onchange:()=>save({dim_for_tv:dim.checked})});
+for(const [box,k,n,lo,hi,step,say] of SLIDES){
+  let timer;
+  const out=el("output"), r=el("input",{type:"range",id:"r-"+k,min:lo,max:hi,step});
+  const draw=()=>{out.textContent=say(+r.value);r.style.setProperty("--at",(r.value-lo)/(hi-lo)*100+"%");r.setAttribute("aria-valuetext",out.textContent)};
+  r.oninput=()=>{draw();clearTimeout(timer);timer=setTimeout(()=>save({[k]:+r.value},true),k==="brightness"?120:500)};
+  parts["r-"+k]={set:v=>{if(document.activeElement!==r||+r.value===v){r.value=v;draw()}},box:null};
+  const line=el("div",{className:"slide"},el("label",{htmlFor:"r-"+k},el("span",{textContent:n}),out),r); parts["r-"+k].box=line;
+  $(box).append(line);
+  if(k==="stay")line.append(parts.round=el("p",{className:"note",style:"margin:2px 0 0"}));
+  if(k==="brightness")$(box).append(el("div",{className:"row"},el("label",{className:"t",htmlFor:"dim"},"Dim while the living room TV plays"),dim));
+}
+$("airportChange").onclick=()=>{const open=$("finder").hidden;$("finder").hidden=!open;$("airportChange").setAttribute("aria-expanded",open);$("airportChange").textContent=open?"Cancel":"Change";$("airportQ").value="";$("hits").replaceChildren();if(open)$("airportQ").focus()};
+let asked=0,typing;
+$("airportQ").oninput=()=>{clearTimeout(typing);typing=setTimeout(async()=>{
+  const n=++asked,q=$("airportQ").value.trim(),list=q.length<2?[]:await fetch("/api/airports?q="+encodeURIComponent(q)).then(r=>r.json()).catch(()=>[]);
+  if(n!==asked)return;
+  $("hits").replaceChildren(...list.map(a=>el("button",{type:"button",onclick:()=>{$("airportChange").click();save({airport:a.code})}},el("b",{textContent:a.code}),` ${a.city}`,el("span",{className:"note",style:"margin:0",textContent:a.name}))),...(q.length>1&&!list.length?[el("p",{className:"note",textContent:"No airport found."})]:[]));
+},180)};
+fetch("/api/people").then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>$("names").replaceChildren(...list.map(p=>{const i=el("input",{className:"in",maxLength:24,value:p.name,placeholder:p.plex||p.user,onchange:()=>save({names:{...st.settings.names,[p.user]:i.value}})});return el("label",{className:"name"},el("span",{textContent:p.plex||p.user}),i)}))).catch(()=>$("names").replaceChildren(el("p",{className:"note",textContent:"The Plex users couldn't be loaded."})));
+
+/* ---- flights ---- */
+const f=$("add"), today=new Date(); f.date.value=new Date(today-today.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");$("flightErr").textContent="";b.disabled=true;
+  try{update(await send("POST","/api/flights",{who:f.who.value,flight:f.flight.value,date:f.date.value}));toast(`Following ${f.flight.value.toUpperCase()}`);f.who.value=f.flight.value=""}catch(x){$("flightErr").textContent=x.message}b.disabled=false};
+
+/* ---- connections, in plain words. need: what is missing before it can work ---- */
+const day=d=>new Date(d+"T12:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const steps=(...li)=>{const o=el("ol",{className:"steps"});o.innerHTML=li.map(x=>`<li>${x}</li>`).join("");return o};
+const LINKS=[
+  {k:"wall",name:"The wall itself",say:()=>{const w=st.walls[0];return w?["ok",`${w.signal>-60?"Strong":w.signal>-75?"Good":"Weak"} Wi-Fi`,"Version "+w.version]:["bad","Not connected","Is it plugged in?"]}},
+  {k:"radar",name:"Plane radar",of:["planes","radar"],what:"Planes over the house and at the airport"},
+  {k:"aeroapi",name:"Airport timetable",of:["timetable"],what:()=>st.aeroapi?"Cities, gates and what takes off next":`$${(st.used*.005).toFixed(2)} of the free $5 used this month. It stops at $4.50`,need:()=>st.aeroapi,url:"/api/aeroapi",hint:"AeroAPI key",
+    steps:()=>steps('Open <a href="https://www.flightaware.com/commercial/aeroapi/" target="_blank" rel="noopener">FlightAware AeroAPI</a> and sign up for the <b>Personal</b> plan.','In its portal, create an <b>API key</b> and paste it here.','The first $5 a month are free. The wall stops asking at $4.50.')},
+  {k:"plex",name:"Plex",of:["plex"],what:"Who is watching what"},
+  {k:"stories",name:"Stories",of:["stories","books"],what:"Who is listening or reading, and new books",need:()=>st.stories,url:"/api/stories",hint:"stories_…",
+    steps:()=>steps("In Stories, open <b>Your account</b>, then <b>API keys</b>.","Make a new key with <b>Everything you may do</b>. Only an admin's key with that level may see who is listening. The wall just looks.","Paste it here.")},
+  {k:"arr",name:"Sonarr and Radarr",of:["board","titles"],what:"New shows and movies, and their logos"},
+  {k:"ha",name:"Home Assistant",of:["home","weather"],what:"Doorbell, living room TV and weather"},
+  {k:"flighty",name:"Flighty",what:"Your flights and those of friends",say:()=>{const f=st.flighty;if(!f)return["off","Not set up"];const n=f.flights[0];
+    if(Date.now()/1000-f.at>3600)return["bad","Mac not answering",`Last news ${new Date(f.at*1000).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"})}`];
+    if(!f.open)return["bad","Closed on the Mac","Open it there: it only gets news while it runs"];
+    return["ok","Connected",n?`Next: ${n.who}, ${day(n.date)}`:"No flights in the next 3 months"]}}];
+for(const l of LINKS){
+  l.note=el("span"); l.state=el("div",{className:"state"}); l.row=el("div",{className:"row"},el("div",{className:"t"},l.name,l.note),l.state); $("links").append(l.row);
+  if(l.url){
+    const input=el("input",{className:"in",type:"password",autocomplete:"off",placeholder:l.hint,"aria-label":`Key for ${l.name}`,required:true}), err=el("p",{className:"err wide",role:"alert"}), b=el("button",{className:"btn main wide",textContent:"Connect"});
+    input.classList.add("wide");
+    const form=el("form",{onsubmit:async e=>{e.preventDefault();err.textContent="";b.disabled=true;b.textContent="Connecting…";try{update(await send("POST",l.url,{key:input.value.trim()}));input.value="";toast(l.name+" is connected")}catch(x){err.textContent=x.message}b.disabled=false;b.textContent="Connect"}},input,err,b);
+    l.box=el("div",{className:"open",hidden:true},l.steps(),form); l.row.after(l.box);
+    l.ask=el("button",{className:"btn",textContent:"Connect","aria-expanded":"false",onclick:()=>{l.box.hidden=!l.box.hidden;l.ask.setAttribute("aria-expanded",!l.box.hidden);if(!l.box.hidden)input.focus({preventScroll:true})}}); l.row.append(l.ask);
+  }
+}
+function drawLinks(){
+  let bad=false;
+  for(const l of LINKS){
+    if(l.k==="stories")l.row.hidden=st.stories==="off";
+    const need=l.need?.(), jobs=(l.of||[]).map(k=>st.health[k]).filter(Boolean), broken=jobs.find(h=>!h.ok), off=jobs.length&&jobs.every(h=>h.off);
+    let [how,word,note]=l.say?l.say():need==="refused"?["bad","Key refused"]:need?["off","Not set up"]:off?["off","Not set up","Add it to config.json"]:!jobs.length?["off","Starting"]:broken?["bad","Not answering",`Trying again by itself (${broken.note})`]:["ok","Connected"];
+    l.state.className="state "+how; l.state.textContent=word; l.note.textContent=note||(typeof l.what==="function"?l.what():l.what);
+    if(l.ask){l.ask.hidden=!need;l.state.hidden=need==="key";if(!need)l.box.hidden=true}
+    bad||=how==="bad";
+  }
+  $("mark").hidden=!bad;
+}
+
+/* ---- everything the server says ---- */
+function update(s){
+  st=s; const on=s.settings;
+  $("what").replaceChildren(s.kind==="sample"?"Example: ":"Now: ",el("b",{textContent:LABEL[s.scene]||s.scene}),s.held&&s.kind!=="live"?` · then back to ${LABEL[s.held]}`:!s.walls.length?" · the wall isn't connected":s.tv&&on.dim_for_tv?` · dimmed to ${s.light}%, the TV is on`:"");
+  for(const k in {...TURNS,...NEWS}){const p=parts[k],now=s.scene===k&&s.kind!=="sample";p.note.textContent=now?"On the wall now":s.held===k?"Comes back in a moment":p.say();p.note.className=now?"on":"";p.sw.checked=on.show[k];p.row.classList.toggle("off",!on.show[k])}
+  if(!dragging&&!ordering&&[...$("turns").children].map(r=>r.dataset.k).join()!==on.order.join())$("turns").append(...on.order.map(k=>parts[k].row));
+  parts.round.textContent=`A full round takes about ${s.round<90?Math.round(s.round/5)*5+" seconds":Math.round(s.round/30)/2+" minutes"} right now.`;
+  dim.checked=on.dim_for_tv; for(const [,k] of SLIDES)parts["r-"+k].set(on[k]); parts["r-dim_to"].box.hidden=!on.dim_for_tv;
+  $("airportNow").replaceChildren(`${s.airport.city} (${s.airport.code})`,el("span",{textContent:s.airport.name}));
+  $("pickNote").textContent=`When someone lands at ${s.airport.code}, the wall also says when to leave. The drive is ${on.drive} min (Settings).`;
+  const all=[...s.flights,...(s.flighty?.flights||[])].sort((a,b)=>a.date<b.date?-1:1);
+  $("flightList").replaceChildren(...(all.length?all.map(x=>el("div",{className:"row"},el("div",{className:"t"},`${x.who}, ${x.flight}`,el("span",{textContent:`${x.way}, ${day(x.date)}${x.id?"":" · from Flighty"}`})),x.id?el("button",{className:"btn",textContent:"Remove","aria-label":`Stop following ${x.who}, ${x.flight}`,onclick:()=>send("DELETE","/api/flights/"+x.id).then(update).catch(e=>toast(e.message))}):null)):[el("div",{className:"row"},el("div",{className:"t"},"Nobody yet",el("span",{textContent:"Add a flight below, and the wall shows when it leaves, where it is and when it lands."})))]));
+  $("seen").textContent=`${s.seen.ever} planes of ${s.seen.types} kinds have come over so far.`;
+  drawLinks();
+}
+connect();
+</script>
+</body>
+</html>

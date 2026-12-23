@@ -1,0 +1,3 @@
+aiohttp==3.*
+Pillow==11.*
+segno==1.*

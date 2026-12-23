@@ -1,0 +1,540 @@
+"""Every screen the wall can show. A scene draws one picture for the moment t (seconds since it
+came up) from a plain dict, so each one can be shown with live data or with samples."""
+import math
+import random
+import time
+
+import segno
+
+from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, house, open_book, plane, width, wrap
+
+TOP = W - width("12:59", SMALL) - 6     # how far the first line may go: the time is in the upper right corner of every screen
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
+def compass_word(deg):
+    return COMPASS[int((deg + 22.5) % 360 // 45)]
+
+
+def clock(at):
+    s = time.strftime("%I:%M %p", time.localtime(at))
+    return s.lstrip("0")
+
+
+def span(seconds):
+    m = max(0, round(seconds / 60))
+    if m < 60:
+        return f"{m} min"
+    return f"{m // 60} h {m % 60} m" if m % 60 else f"{m // 60} h"
+
+
+def ease(x):
+    x = max(0, min(1, x))
+    return 1 - (1 - x) ** 3
+
+
+def blink(t, every=1.0):
+    return t % every < every / 2
+
+
+def _logo(c, d, logos, x, y, size):
+    """The airline's logo, or a plane pointing the way it is heading."""
+    img = logos.fit(d["logo"], size, size) if d.get("logo") else None
+    c.picture(img or big_plane(SOFT, int(d.get("track") or 45) // 15 * 15, size - 2), x, y, size, size)
+    return img is not None
+
+
+def _where(c, y, d, color=AMBER, x=2, right=W - 1):
+    """Last line for a plane: an arrow to where to look, how far, how high."""
+    if d.get("bearing") is not None:
+        c.compass(x + 5, y - 4, 5, d["bearing"], color)
+        c.text(x + 15, y, f"{compass_word(d['bearing'])} {d['miles']:.0f} mi", SMALL, color)
+    if d.get("alt") is not None:
+        text = f"{d['alt']:,} ft"
+        c.text(right, y, text, SMALL_LIGHT, SOFT, "r")
+        climb = d.get("climb") or 0
+        if abs(climb) > 250:
+            cx, up = right - width(text, SMALL_LIGHT) - 6, 2 if climb > 0 else -2
+            c.d.polygon([(cx - 2, y - 4 + up // 2), (cx + 2, y - 4 + up // 2), (cx, y - 4 - up // 2)], fill=GREEN if climb > 0 else AMBER)
+
+
+def _route(c, x, y, d):
+    a, b = d["from"]["code"], d["to"]["code"]
+    size = MEDIUM if width(a, MEDIUM) + width(b, MEDIUM) + 17 <= W - x else SEMI
+    w = c.text(x, y, a, size, WHITE)
+    c.picture(plane(AMBER), x + w + 2, y - 10)
+    c.text(x + w + 17, y, b, size, WHITE)
+
+
+def _big(text, room, *names):
+    """The largest of these fonts in which the text fits."""
+    return next((n for n in names if width(text, n) <= room), names[-1])
+
+
+# ---- planes -----------------------------------------------------------------------------------
+
+def overhead(c, t, d, logos):
+    has_logo = _logo(c, d, logos, 0, 1, 37)
+    x, room = 40, W - 40
+    num = d.get("number") or d.get("callsign") or d.get("reg") or ""
+    c.text(x, 9, num, SMALL, SKY, room=TOP - x)
+    name = d.get("type_name") or "Unknown plane"
+    routed = d.get("from") and d.get("to")
+    if routed:
+        _route(c, x, 24, d)
+        c.scroll(x, 36, room, name, SMALL_LIGHT, SOFT, t)
+    else:
+        c.scroll(x, 25, room, name, _big(name, room, MEDIUM, SEMI, SMALL), WHITE, t)
+        if d.get("reg") and d["reg"] != num:
+            c.text(x, 36, d["reg"], SMALL_LIGHT, SOFT)
+    # one line for what there is to say, taking turns
+    say = []
+    if routed:
+        say.append((f"{d['from']['city']} to {d['to']['city']}", WHITE))
+    who = d.get("airline") or d.get("owner") or ("Military" if d.get("military") else None)
+    if who and (not has_logo or not say):
+        say.append((who, SOFT))
+    if not say:
+        say.append((f"{d['speed']} mph" if d.get("speed") else "Private flight", SOFT))
+    k = int(t / 6) % len(say)
+    c.moving = len(say) > 1
+    c.scroll(2, 49, W - 4, say[k][0], SMALL_LIGHT, say[k][1], t % 6 if len(say) > 1 else t)
+    _where(c, 61, d)
+
+
+def new_plane(c, t, d, logos):
+    """A plane just came over: it flies in and pulls its screen along."""
+    overhead(c, t, d, logos)
+    if t < 1.5:
+        c.moving = True
+        x = int((W + 40) * t / 1.5) - 40
+        if x + 16 < W:
+            c.d.rectangle((max(0, x + 16), 0, W, H), fill=(0, 0, 0))
+        c.picture(big_plane(AMBER, 90, 40), x, 12)
+
+
+def friend_overhead(c, t, d, logos):
+    """Someone you know is in the plane above the house."""
+    c.frame(AMBER if blink(t, 0.8) or t > 4 else FAINT)
+    c.moving = t < 4.2
+    _logo(c, d, logos, 4, 15, 30)
+    c.inset = 3
+    c.text(5, 12, "LOOK UP!", SMALL, AMBER)
+    line = f"That's {d['who']}"
+    c.scroll(38, 28, W - 42, line, _big(line, W - 42, MEDIUM, SEMI, SMALL), WHITE, t)
+    c.scroll(38, 41, W - 42, " · ".join(s for s in (d.get("number"), f"{d['from']['city']} to {d['to']['city']}") if s), SMALL_LIGHT, SOFT, t)
+    _where(c, 57, d, x=5, right=W - 5)
+
+
+def rare(c, t, d, logos):
+    color = RED if d.get("squawk") in ("7500", "7600", "7700") else AMBER
+    on = blink(t, 0.7) or t > 6
+    c.moving = t < 6.2
+    c.d.rectangle((0, 0, TOP + 2, 12), fill=color if on else FAINT)
+    c.text(2, 10, d["why"], _big(d["why"], TOP - 2, SMALL, SMALL_LIGHT), (0, 0, 0) if on else color, room=TOP - 2)
+    img = logos.fit(d["logo"], 32, 32) if d.get("logo") and not d.get("military") else None
+    c.picture(img or big_plane(color, int(d.get("track") or 45) // 15 * 15, 32), 1, 15, 33, 33)
+    name = d.get("type_name") or d.get("callsign") or "Unknown plane"
+    c.scroll(38, 29, W - 39, name, _big(name, W - 39, MEDIUM, SEMI), WHITE, t)
+    lines = [" · ".join(x for x in (d.get("airline") or d.get("owner"), d.get("number") or d.get("callsign")) if x)]
+    if d.get("from") and d.get("to"):
+        lines.append(f"{d['from']['city']} to {d['to']['city']}")
+    k = min(len(lines) - 1, int(t / 6))
+    c.scroll(38, 42, W - 39, lines[k], SMALL_LIGHT, SOFT, t - 6 * k)
+    _where(c, 61, d, color)
+
+
+# ---- people's flights --------------------------------------------------------------------------
+
+def tracked(c, t, d, logos):
+    """One followed flight: who, the plane on its way, and when it lands."""
+    now, part, status = d.get("now") or time.time(), d.get("part"), d.get("status")
+    num = d.get("number") or ""
+    room = TOP - width(num, SMALL_LIGHT) - 7
+    x = 2 + c.text(2, 9, d["who"], _big(d["who"], room, SMALL, SMALL_LIGHT), WHITE, room=room) + 5
+    c.text(x, 9, num, SMALL_LIGHT, SKY)
+    # the way there
+    a, b = d["from"]["code"], d["to"]["code"]
+    x0 = 2 + c.text(2, 24, a, SMALL, AMBER) + 5
+    x1 = W - 2 - c.text(W - 2, 24, b, SMALL, AMBER, "r") - 5
+    p = 1 if status == "landed" else part or 0
+    for i in range(x0, x1, 4):
+        c.d.rectangle((i, 20, i + 1, 20), fill=GREEN if (i - x0) / (x1 - x0) < p else DIM)
+    c.picture(plane(WHITE), int(x0 + (x1 - x0 - 13) * p), 15)
+    # when
+    if status == "cancelled":
+        big, small, color = "Cancelled", "", RED
+    elif status == "landed":
+        big, small, color = "Landed", f"at {clock(d['lands'])}" if d.get("lands") else "", GREEN
+    elif part is not None:
+        big, small, color = (clock(d["lands"]), f"lands in {span(d['lands'] - now)}", WHITE) if d.get("lands") else ("In the air", "", GREEN)
+    elif d.get("departs"):
+        away = d["departs"] - now
+        big, color = clock(d["departs"]), WHITE
+        small = f"leaves in {span(away)}" if away < 86400 else time.strftime("leaves %a, %b %-d", time.localtime(d["departs"]))
+    else:
+        big, small, color = (d.get("day") or "Soon").capitalize(), "", WHITE
+    img = logos.fit(d["logo"], 28, 26) if d.get("logo") else None
+    x = 34 if img else 2
+    c.picture(img, 1, 27, 29, 26)
+    c.text(x, 41, big, _big(big, W - x - 2, BIG, MEDIUM), color)
+    c.text(x, 51, small, SMALL_LIGHT, SOFT, room=W - x)
+    # last line: what matters now, one thing after the other when it doesn't fit
+    there, notes = part is not None or status == "landed", []
+    if (d.get("late") or 0) >= 10:
+        notes.append((f"{round(d['late'])} min late", RED))
+    elif d.get("departs") and not there and status != "cancelled":
+        notes.append(("on time", GREEN))
+    if d.get("to_gate" if there else "gate"):
+        notes.append((f"gate {d['to_gate' if there else 'gate']}", AMBER))
+    if there and d.get("belt"):
+        notes.append((f"bags at {d['belt']}", AMBER))
+    if part is not None and d.get("alt"):
+        notes.append((f"{d['alt']:,} ft", SOFT))
+    pages, line, w = [], [], 0
+    for n in notes or [(f"{d['from']['city']} to {d['to']['city']}", SOFT)]:
+        if line and w + width(n[0], SMALL) > W - 4:
+            pages.append(line)
+            line, w = [], 0
+        line.append(n)
+        w += width(n[0], SMALL) + 8
+    pages.append(line)
+    c.moving = len(pages) > 1
+    x = 2
+    for text, color in pages[int(t / 3.5) % len(pages)]:
+        x += c.text(x, 62, text, SMALL, color, room=W - 4) + 8
+
+
+def pickup(c, t, d, logos):
+    """The last hour before someone lands at the home airport."""
+    leave = (d["leave_at"] - (d.get("now") or time.time())) / 60
+    color = GREEN if leave > 10 else AMBER if leave > 0 else RED
+    c.d.rectangle((0, 0, 2, H), fill=color)
+    c.text(7, 9, f"Pick up {d['who']}", SMALL, color, room=TOP - 7)
+    if leave > 0:
+        big = f"Leave in {span(leave * 60)}"
+    else:
+        big = "Leave now" if blink(t, 1.2) or t > 8 else ""
+        c.moving = t < 8.2
+    c.text(7, 27, big, _big(big, W - 9, LARGE, BIG, MEDIUM, SEMI, SMALL), WHITE, room=W - 8)
+    c.text(7, 40, ("landed " if d.get("status") == "landed" else "lands ") + clock(d["lands"]), SMALL, SOFT)
+    bits = [f"gate {d['to_gate']}"] if d.get("to_gate") else []
+    if d.get("belt"):
+        bits.append(f"bags at {d['belt']}")
+    if (d.get("late") or 0) >= 10:
+        bits.append(f"{round(d['late'])} min late")
+    c.scroll(7, 51, W - 9, " · ".join(bits) or f"from {d['from']['city']}", SMALL_LIGHT, SOFT, t)
+    part = 1 if d.get("status") == "landed" else d.get("part") or 0
+    c.bar(58, part, color, 2, 7, W - 2)
+    c.picture(plane(WHITE), int(7 + (W - 22) * part), 53)
+
+
+# ---- what's playing ----------------------------------------------------------------------------
+
+def _episode(d):
+    if d.get("season") is not None and d.get("episode") is not None:
+        return f"S{d['season']} E{d['episode']}"
+    return str(d["year"]) if d.get("year") else ""
+
+
+def _title(c, d, logos, y, h, t, part=1.0):
+    """The show's own logo, or its name in the largest letters that fit, on two lines if need be."""
+    img = logos.fit(d["logo"], W - 6, h) if d.get("logo") else None
+    if img:
+        c.picture(img, 0, y, W, h, part=part)
+        return
+    words = d["title"].split()
+    size = _big(d["title"], W - 6, HUGE if h > 30 else LARGE, LARGE, BIG, MEDIUM)
+    if width(d["title"], size) <= W - 6:
+        c.text(W // 2, y + h // 2 + {HUGE: 12, LARGE: 9, BIG: 7}.get(size, 6), d["title"], size, WHITE, "c")
+    else:
+        cuts = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+        two = min(cuts, key=lambda s: max(width(s[0], MEDIUM), width(s[1], MEDIUM)), default=None)
+        if two and h >= 28 and max(width(s, MEDIUM) for s in two) <= W - 4:
+            c.text(W // 2, y + h // 2 - 2, two[0], MEDIUM, WHITE, "c")
+            c.text(W // 2, y + h // 2 + 13, two[1], MEDIUM, WHITE, "c")
+        else:
+            c.scroll(3, y + h // 2 + 6, W - 6, d["title"], MEDIUM, WHITE, t)
+    if part < 1:
+        c.d.rectangle((int(W * part), y, W, y + h), fill=(0, 0, 0))
+
+
+def _cover(c, d, logos, x, y, h):
+    """The book's cover (audiobooks have square ones), or an open book. Gives back how wide it is."""
+    img = logos.cover(d["logo"], h, h) if d.get("logo") else None
+    if img:
+        c.picture(img, x, y, img.width, h)
+        return img.width
+    c.picture(open_book(), x, y, 28, h)
+    return 28
+
+
+def _book_title(c, x, y, title, most, *sizes):
+    """The title on a few lines, in the largest letters it fits in. Gives back where the next line goes."""
+    short = title.split(": ")[0]
+    room = W - x
+    for size in sizes:
+        lines = wrap(short, size, room, most)
+        if " ".join(lines) == " ".join(short.split()):
+            break
+    step = {MEDIUM: 14, SEMI: 13}.get(size, 10)
+    for i, line in enumerate(lines):
+        c.text(x, y + step * i, line, size, WHITE)
+    return y + step * len(lines)
+
+
+def started(c, t, d, logos):
+    """Someone pressed play: the title takes over the wall for a moment."""
+    c.moving = t < 1.1
+    c.d.polygon([(2, 2), (2, 10), (8, 6)], fill=GOLD)
+    line = f"{d['who']} pressed play"
+    size = _big(line, TOP - 13, SMALL, SMALL_LIGHT)
+    fits = width(line, size) <= TOP - 13
+    c.text(13, 9, line if fits else d["who"], size if fits else SMALL, GOLD, room=TOP - 13)
+    if d.get("book"):
+        x = _cover(c, d, logos, 1, 15 + round(49 * (1 - ease(t / 0.8))), 48) + 5
+        y = _book_title(c, x, 25, d["title"], 3, SEMI, SMALL)
+        c.scroll(x, min(62, y), W - x, d.get("author") or "", SMALL_LIGHT, SOFT, t)
+        return
+    _title(c, d, logos, 14, 35, t, ease(t / 0.9))
+    line = " · ".join(s for s in (_episode(d), d.get("name")) if s)
+    if width(line, SMALL_LIGHT) <= W - 4:
+        c.text(W // 2, 61, line, SMALL_LIGHT, SOFT, "c")
+    else:
+        c.scroll(2, 61, W - 4, line, SMALL_LIGHT, SOFT, t)
+
+
+def _book_on(c, t, d, logos):
+    tall = 40 if d.get("chapter") else 50
+    x = _cover(c, d, logos, 0, 0, tall) + 4
+    c.text(x, 9, d["who"], SMALL, GOLD, room=TOP - x)
+    y = _book_title(c, x, 20, d["title"], 2 if tall < 50 else 3, SMALL)
+    if y <= tall:
+        c.scroll(x, y, W - x, d.get("author") or "", SMALL_LIGHT, SOFT, t)
+    part = d.get("part") or 0
+    if d.get("chapter"):
+        c.scroll(1, 50, W - 2, d["chapter"], SMALL_LIGHT, SOFT, t)
+    if d.get("paused"):
+        c.d.rectangle((2, 52, 4, 59), fill=AMBER)
+        c.d.rectangle((7, 52, 9, 59), fill=AMBER)
+        c.text(14, 60, "paused", SMALL, AMBER)
+    else:
+        c.text(1, 60, "reading" if d.get("reading") else f"{span(d['left'])} left" if d.get("left") is not None else "listening", SMALL, WHITE)
+    c.text(W - 1, 60, f"{int(part * 100)}%", SMALL, SKY, "r")
+    c.bar(H - 2, part, GOLD, 2)
+
+
+def playing(c, t, d, logos):
+    """The quiet version, for while it plays."""
+    if d.get("book"):
+        return _book_on(c, t, d, logos)
+    c.text(2, 9, d["who"], SMALL, GOLD, room=TOP - 2)
+    _title(c, d, logos, 12, 26, t)
+    c.scroll(2, 48, W - 4, " · ".join(x for x in (_episode(d), d.get("name") or d.get("player")) if x), SMALL_LIGHT, SOFT, t)
+    if d.get("paused"):
+        c.d.rectangle((2, 51, 4, 58), fill=AMBER)
+        c.d.rectangle((7, 51, 9, 58), fill=AMBER)
+        c.text(14, 59, "paused", SMALL, AMBER)
+    elif d.get("left") is not None:
+        c.text(2, 59, f"{span(d['left'])} left", SMALL, WHITE)
+        c.text(W - 2, 59, clock((d.get("now") or time.time()) + d["left"]), SMALL_LIGHT, DIM, "r")
+    c.bar(H - 2, d.get("part") or 0, GOLD, 2)
+
+
+# ---- arrivals, at the airport and at home ---------------------------------------------------------------------
+
+STATUS = {"LANDING": SKY, "ON TIME": WHITE, "DELAYED": RED, "IN FLIGHT": SKY,
+          "LANDED": GREEN, "DEPARTED": GREEN, "TAXIING": AMBER, "LEAVING": AMBER, "CANCELLED": RED}
+FLAPS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+
+def _flap(text, t, row):
+    """Letters that rattle into place, one after the other, like the old boards."""
+    done = int(max(0, t - 0.1 * row) * 22)
+    if done >= len(text):
+        return text
+    rnd = random.Random(int(t * 10) * 97 + row)
+    return "".join(ch if i < done or ch == " " else rnd.choice(FLAPS) for i, ch in enumerate(text))
+
+
+def _rows(c, t, rows, pages, every):
+    """Five lines: the names stand still on the left, the right side flips from one thing to the next."""
+    page, since = int(t / every) % len(pages), t % every
+    c.moving = since < 1.4 or t < 1.4
+    for i, r in enumerate(rows[:5]):
+        y = 20 + i * 10
+        right, color = pages[page](r)
+        title = r["title"].upper()
+        room = (W - 2 - 5 * 8 - 5) // 5     # the same place for every page, so the titles stand still
+        if len(title) > room:
+            whole = title[:room + 1].rsplit(" ", 1)[0]      # rather stop at a word than in the middle of one
+            title = (whole if len(whole) >= 8 else title[:room]).rstrip(" :-,&/")
+        c.text(1, y, _flap(title, t, i), MONO, WHITE)
+        c.text(W - 1, y, _flap((right or "")[:9], since, i), MONO, color, "r")
+
+
+def _day(at, now):
+    """("Tonight", "9:00 PM"), ("Friday", "9:00 PM"), ("Jan 9", "")"""
+    day, days = time.localtime(at), round((time.mktime(time.localtime(at)[:3] + (12, 0, 0, 0, 0, -1)) - time.mktime(time.localtime(now)[:3] + (12, 0, 0, 0, 0, -1))) / 86400)
+    hour = clock(at) if day.tm_hour or day.tm_min else ""       # midnight: only the day is known
+    if days == 0:
+        return "Tonight" if day.tm_hour >= 17 else "Today", hour
+    if days in (1, -1):
+        return "Tomorrow" if days > 0 else "Yesterday", hour
+    return (time.strftime("%A", day), hour) if -7 < days < 7 else (time.strftime("%b %-d", day), "")
+
+
+def _arrival(d, now):
+    """What to say about it: the headline and its colour."""
+    day, hour = _day(d["at"], now)
+    today = day in ("Today", "Tonight")
+    if d["status"] == "ARRIVED":
+        return ("Just in" if now - d["at"] < 3 * 3600 else f"New {'today' if today else day if day[-1].isdigit() else day.lower()}"), GREEN
+    if d["status"] == "ON TIME":
+        hour = hour.replace(":00", "")
+        if hour and not today and (day != "Tomorrow" or ":" in hour):
+            day = time.strftime("%a", time.localtime(d["at"]))      # the whole word leaves no room for the hour
+        return f"{day} {hour}".strip(), AMBER
+    if d["status"] == "DELAYED":
+        return f"Due {hour if today and hour else day if day[-1].isdigit() else day.lower()}", RED
+    word, color = {"IN FLIGHT": ("On its way", SKY), "LANDING": ("Almost here", GREEN), "HOLDING": ("Stuck", RED), "STANDBY": ("Asked for", AMBER)}.get(d["status"], ("Starting", SKY))
+    return word + (f" {d['pct']}%" if d.get("pct") is not None and d["status"] in ("IN FLIGHT", "HOLDING") else ""), color
+
+
+def board(c, t, d, logos):
+    """Arrivals at home, one thing at a time: a show, movie or book that came, is on its way, or comes next."""
+    word, color = _arrival(d, d.get("now") or time.time())
+    c.picture(house(color), 1, 0)
+    c.text(14, 9, word, _big(word, TOP - 14, SMALL, SMALL_LIGHT), color, room=TOP - 14)
+    moving = d["status"] in ("IN FLIGHT", "LANDING", "HOLDING") and d.get("pct") is not None
+    line = d.get("line") or ""
+    if d.get("book"):
+        x = _cover(c, d, logos, 0, 14, 38 if moving else 50) + 5
+        y = _book_title(c, x, 24, d["title"], 2 if moving else 3, *(() if moving else (SEMI,)), SMALL)
+        if d.get("author"):
+            c.scroll(x, y, W - x, d["author"], SMALL_LIGHT, SOFT, t)
+            y += 10
+        if y <= (52 if moving else 63):
+            c.scroll(x, max(y, 0 if moving else 62), W - x, line, SMALL_LIGHT, SOFT if moving else color, t)
+    else:
+        _title(c, d, logos, 14, 25 if moving else 34, t)
+        base = 50 if moving else 60
+        if width(line, SMALL_LIGHT) <= W - 4:
+            c.text(W // 2, base, line, SMALL_LIGHT, SOFT, "c")
+        else:
+            c.scroll(2, base, W - 4, line, SMALL_LIGHT, SOFT, t)
+    if moving:
+        part = max(0, min(1, (d["pct"] if d["status"] != "LANDING" else 100) / 100)) * ease(t / 1.2)
+        c.moving = t < 1.4
+        c.bar(59, part, color, 2)
+        c.picture(plane(WHITE), int((W - 13) * part), 54)
+
+
+def arrived(c, t, d, logos):
+    """The same, the moment it comes in: the house blinks."""
+    board(c, t, d, logos)
+    if t < 3 and not blink(t, 0.6):
+        c.d.rectangle((0, 0, 12, 11), fill=(0, 0, 0))
+    c.moving = c.moving or t < 3.2
+
+
+def airport(c, t, d, logos):
+    """The board in the hall of the airport."""
+    into = d["side"] == "in"
+    c.d.rectangle((0, 0, W, 11), fill=(0, 40, 120))
+    x = 2 + c.text(2, 9, d.get("code") or "", SMALL, AMBER) + 4
+    name = "ARRIVALS" if into else "DEPARTURES"
+    c.text(x, 9, name, _big(name, TOP - x, SMALL, MONO), WHITE)
+    c.corner = (0, 40, 120)
+    color = lambda r: STATUS.get(r["status"], WHITE)
+    pages = [lambda r: (r.get("soon") or r["when"], AMBER), lambda r: (r["status"], color(r)), lambda r: (r.get("flight"), SKY)]
+    if not into and any(r.get("gate") for r in d["rows"]):
+        pages.append(lambda r: (r.get("gate"), AMBER))
+    _rows(c, t, d["rows"], pages, d.get("every") or 3.7)
+
+
+# ---- small things ---------------------------------------------------------------------------------
+
+def doorbell(c, t, d, logos):
+    c.moving = t < 5
+    swing = round(math.sin(t * 18) * 3 * max(0, 1 - t / 5))
+    c.frame(AMBER if blink(t, 0.6) or t > 5 else FAINT, 2)
+    c.inset = 4
+    c.picture(bell(), 6 + swing, 8)
+    c.text(59, 35, "Front", LARGE, WHITE)
+    c.text(59, 55, "door", LARGE, WHITE)
+
+
+SKYLINE = {"sunny": "sun", "clear-night": "moon", "partlycloudy": "part", "cloudy": "cloud", "fog": "cloud", "rainy": "rain", "pouring": "rain",
+           "lightning": "bolt", "lightning-rainy": "bolt", "snowy": "snow", "snowy-rainy": "snow", "hail": "snow", "windy": "cloud", "windy-variant": "cloud"}
+SKY_WORDS = {"partlycloudy": "Partly cloudy", "clear-night": "Clear", "lightning-rainy": "Thunderstorms", "snowy-rainy": "Sleet", "windy-variant": "Windy"}
+
+
+def _weather(c, kind, cx, cy, t):
+    d = c.d
+    if kind in ("sun", "part"):
+        sx, sy = (cx, cy) if kind == "sun" else (cx + 6, cy - 6)
+        r = 8 if kind == "sun" else 6
+        d.ellipse((sx - r, sy - r, sx + r, sy + r), fill=(255, 190, 30))
+        for i in range(8):
+            a = math.pi / 4 * i
+            d.line((sx + math.cos(a) * (r + 3), sy + math.sin(a) * (r + 3), sx + math.cos(a) * (r + 5), sy + math.sin(a) * (r + 5)), fill=(255, 190, 30))
+    if kind == "moon":
+        d.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=(225, 225, 200))
+        d.ellipse((cx - 3, cy - 12, cx + 14, cy + 5), fill=(0, 0, 0))
+        return
+    if kind != "sun":
+        y = cy + (3 if kind == "part" else -3)
+        for x0, y0, r in ((-8, 1, 6), (0, -3, 8), (9, 1, 6)):
+            d.ellipse((cx + x0 - r, y + y0 - r, cx + x0 + r, y + y0 + r), fill=SOFT)
+        d.rectangle((cx - 8, y + 1, cx + 9, y + 7), fill=SOFT)
+        if kind in ("rain", "snow"):
+            c.moving = True
+            for i in range(5):
+                fy = (t * (22 if kind == "rain" else 9) + i * 5) % 11
+                x, py = cx - 9 + i * 5, y + 9 + int(fy)
+                if kind == "rain":
+                    d.line((x, py, x - 1, py + 2), fill=SKY)
+                else:
+                    d.point((x + (i % 2), py), fill=WHITE)
+        if kind == "bolt":
+            d.polygon([(cx + 2, y + 7), (cx - 5, y + 15), (cx, y + 15), (cx - 3, y + 21), (cx + 6, y + 12), (cx + 1, y + 12)], fill=(255, 210, 40))
+
+
+def home(c, t, d, logos):
+    """Clock and weather, for a quiet sky."""
+    lt = time.localtime(d.get("now") or time.time())
+    c.text(2, 29, time.strftime("%I:%M", lt).lstrip("0"), HUGE, WHITE)
+    sky = d.get("sky") or ""
+    if d.get("temp") is not None:
+        _weather(c, SKYLINE.get(sky, "cloud"), W - 20, 17, t)
+        w = c.text(2, 46, f"{round(d['temp'])}\u00b0", MEDIUM, WHITE)
+        c.text(2 + w + 5, 46, SKY_WORDS.get(sky, sky.replace("-", " ").capitalize()), SMALL_LIGHT, SOFT, room=W - w - 9)
+    c.text(2, 60, time.strftime("%A, %b %-d", lt), SMALL, AMBER)
+
+
+def setup(c, t, d, logos):
+    """First start: the phone's camera reads the code, joins the wall's own network and gets its page.
+    On the real wall the firmware draws this itself, because there is no Wi-Fi yet."""
+    code = segno.make(f"WIFI:T:WPA;S:{d['wifi']};P:{d['code']};;", error="m", micro=False)
+    c.d.rectangle((0, 0, 63, 63), fill=WHITE)
+    for y, row in enumerate(code.matrix):
+        for x, dark in enumerate(row):
+            if dark:
+                c.d.rectangle((3 + x * 2, 3 + y * 2, 4 + x * 2, 4 + y * 2), fill=(0, 0, 0))
+    for y, line, name, color in ((12, "New here", SMALL, AMBER), (23, "Scan me", SMALL_LIGHT, SOFT), (33, "or join", SMALL_LIGHT, SOFT), (47, d["wifi"], SMALL, WHITE), (59, d["code"], SMALL, WHITE)):
+        c.text(68, y, line, name, color, room=60)
+
+
+ALL = {f.__name__: f for f in (overhead, new_plane, friend_overhead, rare, tracked, pickup, started, playing, board, arrived, airport, doorbell, home, setup)}
+
+
+def draw(name, c, t, d, logos):
+    """The screen, with the time in its upper right corner. Only the clock has its own, and the Wi-Fi code no room for one."""
+    if name in ALL:
+        ALL[name](c, t, d, logos)
+    if name in ("home", "setup"):
+        return
+    text, x, y = clock(d.get("now") or time.time())[:-3], W - 1 - c.inset, 9 + c.inset
+    c.d.rectangle((x - width(text, SMALL) - 2, y - 8, x, y), fill=c.corner)
+    c.text(x, y, text, SMALL, WHITE, "r")

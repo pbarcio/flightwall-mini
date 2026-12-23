@@ -1,0 +1,14 @@
+{
+ "lat": 39.7392,
+ "lon": -104.9903,
+ "tautulli": {"url": "http://192.168.1.20:8181", "key": "API key from Tautulli, Settings, Web Interface"},
+ "sonarr": {"url": "http://192.168.1.20:8989", "key": "API key from Sonarr, Settings, General"},
+ "radarr": {"url": "http://192.168.1.20:7878", "key": "API key from Radarr, Settings, General"},
+ "ha": {
+  "url": "http://192.168.1.30:8123",
+  "token": "a long-lived access token from Home Assistant",
+  "bell": "binary_sensor.front_door_ding",
+  "tv": "media_player.living_room",
+  "weather": "weather.home"
+ }
+}

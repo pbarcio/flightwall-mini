@@ -48,12 +48,17 @@ something new at home, the doorbell. After it the wall goes back to the screen i
 ## How it works
 
 ```
- adsb.fi, FlightAware, Plex, Sonarr,         +-----------------+   pictures over Wi-Fi    +--------------+
- Radarr, Home Assistant, Flighty     ----->  |  the server     |  --------------------->  |  the wall    |
-                                             |  (port 8770)    |                          |  (ESP32-S3)  |
-                                             +-----------------+                          +--------------+
-                                                      |
-                                              web page: live picture, screens, order, speed, keys
+ planes, timetable, Plex, Sonarr, Radarr,
+ Home Assistant, Flighty
+              |
+              v
+   +---------------------+   pictures    +------------+
+   |  the server         | ------------> |  the wall  |
+   |  (port 8770)        |  over Wi-Fi   | (ESP32-S3) |
+   +---------------------+               +------------+
+              |
+              v
+ web page: live picture, screens, order, speed, keys
 ```
 
 | Folder | What |

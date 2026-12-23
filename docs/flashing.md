@@ -56,8 +56,8 @@ The first time takes some minutes, because it downloads the compiler. It ends wi
 Connect the board's USB-A port to the computer with the A-to-A cable. Then, as root:
 
 ```sh
-./usb.sh look        # is it there, and is it the right board? Changes nothing
-./usb.sh backup      # saves the original software and checks the copy against the board
+./usb.sh look        # is it the right board? Changes nothing
+./usb.sh backup      # saves the original software and checks the copy
 ./usb.sh install     # writes the new firmware
 ```
 

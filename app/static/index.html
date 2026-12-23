@@ -23,6 +23,7 @@ button,input{font:inherit;color:inherit}
 #glow{filter:blur(7px) saturate(1.3);opacity:.5}
 #stage:fullscreen{border-radius:0;display:flex;align-items:center;justify-content:center;padding:0 1%}
 #stage:fullscreen #led{width:min(100%,196vh)}
+#stage.dark #led{opacity:.4}
 #caption{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:6px;font-size:14px;color:var(--soft)}
 #caption b{color:var(--ink);font-weight:600}
 #what{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -68,6 +69,7 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 0}
 form label{display:grid;gap:5px;font-size:14px;color:var(--soft);min-width:0}
 form label .in{font-size:16px;color:var(--ink)}
 form .wide{grid-column:1/-1}
+#hours{padding:0 0 16px;margin:0;border-bottom:1px solid var(--line)}
 .err{color:var(--red);font-size:14px;margin:0}
 .err:empty{display:none}
 
@@ -91,7 +93,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .state.bad{color:var(--red)}.state.bad::before{background:var(--red)}
 .state.off::before{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}
 .open{padding:0 0 16px;border-bottom:1px solid var(--line)}
-.row:has(+.open:not([hidden])){border-bottom:0}
+.row:has(+.open:not([hidden])),.row:has(+#hours:not([hidden])){border-bottom:0}
 .steps{margin:0 0 12px;padding-left:20px;color:var(--soft);font-size:14px}
 .steps b{color:var(--ink);font-weight:500}.steps a{color:var(--amber)}
 details{border-bottom:1px solid var(--line)}
@@ -290,6 +292,11 @@ for(const [box,k,n,lo,hi,step,say] of SLIDES){
   if(k==="stay")line.append(parts.round=el("p",{className:"note",style:"margin:2px 0 0"}));
   if(k==="brightness")$(box).append(el("div",{className:"row"},el("label",{className:"t",htmlFor:"dim"},"Dim while the living room TV plays"),dim));
 }
+const off=el("input",{type:"checkbox",className:"switch",id:"off",onchange:()=>save({off:off.checked})}), offNote=el("span");
+const hour=k=>{let timer;const i=el("input",{type:"time",className:"in",required:true,oninput:()=>{clearTimeout(timer);timer=setTimeout(()=>{if(i.value)save({[k]:i.value.slice(0,5)},true)},600)},onblur:()=>{if(!i.value&&st)i.value=st.settings[k]}});return i};
+const offFrom=hour("off_from"), offTo=hour("off_to"), hours=el("form",{id:"hours",onsubmit:e=>e.preventDefault()},el("label",{},"Off from",offFrom),el("label",{},"On again at",offTo));
+$("light").append(el("div",{className:"row"},el("label",{className:"t",htmlFor:"off"},"Turn off at set hours",offNote),off),hours);
+const clock=t=>new Date("2000-01-01T"+t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
 $("airportChange").onclick=()=>{const open=$("finder").hidden;$("finder").hidden=!open;$("airportChange").setAttribute("aria-expanded",open);$("airportChange").textContent=open?"Cancel":"Change";$("airportQ").value="";$("hits").replaceChildren();if(open)$("airportQ").focus()};
 let asked=0,typing;
 $("airportQ").oninput=()=>{clearTimeout(typing);typing=setTimeout(async()=>{
@@ -347,10 +354,14 @@ function drawLinks(){
 /* ---- everything the server says ---- */
 function update(s){
   st=s; const on=s.settings;
-  $("what").replaceChildren(s.kind==="sample"?"Example: ":"Now: ",el("b",{textContent:LABEL[s.scene]||s.scene}),s.held&&s.kind!=="live"?` · then back to ${LABEL[s.held]}`:!s.walls.length?" · the wall isn't connected":s.tv&&on.dim_for_tv?` · dimmed to ${s.light}%, the TV is on`:"");
-  for(const k in {...TURNS,...NEWS}){const p=parts[k],now=s.scene===k&&s.kind!=="sample";p.note.textContent=now?"On the wall now":s.held===k?"Comes back in a moment":p.say();p.note.className=now?"on":"";p.sw.checked=on.show[k];p.row.classList.toggle("off",!on.show[k])}
+  $("stage").classList.toggle("dark",s.off);
+  if(s.off)$("what").replaceChildren("The wall is off until ",el("b",{textContent:clock(on.off_to)}));
+  else $("what").replaceChildren(s.kind==="sample"?"Example: ":"Now: ",el("b",{textContent:LABEL[s.scene]||s.scene}),s.held&&s.kind!=="live"?` · then back to ${LABEL[s.held]}`:!s.walls.length?" · the wall isn't connected":s.tv&&on.dim_for_tv?` · dimmed to ${s.light}%, the TV is on`:"");
+  for(const k in {...TURNS,...NEWS}){const p=parts[k],now=s.scene===k&&s.kind!=="sample"&&!s.off;p.note.textContent=now?"On the wall now":s.held===k?"Comes back in a moment":p.say();p.note.className=now?"on":"";p.sw.checked=on.show[k];p.row.classList.toggle("off",!on.show[k])}
   if(!dragging&&!ordering&&[...$("turns").children].map(r=>r.dataset.k).join()!==on.order.join())$("turns").append(...on.order.map(k=>parts[k].row));
   parts.round.textContent=`A full round takes about ${s.round<90?Math.round(s.round/5)*5+" seconds":Math.round(s.round/30)/2+" minutes"} right now.`;
+  off.checked=on.off; hours.hidden=!on.off; for(const [i,k] of [[offFrom,"off_from"],[offTo,"off_to"]])if(document.activeElement!==i)i.value=on[k];
+  offNote.textContent=!on.off?"For the night, or while nobody is home":on.off_from===on.off_to?"Pick two different times":`Dark every day from ${clock(on.off_from)} to ${clock(on.off_to)}, news included`;
   dim.checked=on.dim_for_tv; for(const [,k] of SLIDES)parts["r-"+k].set(on[k]); parts["r-dim_to"].box.hidden=!on.dim_for_tv;
   $("airportNow").replaceChildren(`${s.airport.city} (${s.airport.code})`,el("span",{textContent:s.airport.name}));
   $("pickNote").textContent=`When someone lands at ${s.airport.code}, the wall also says when to leave. The drive is ${on.drive} min (Settings).`;

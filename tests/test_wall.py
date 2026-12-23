@@ -299,6 +299,35 @@ class InTurn(unittest.TestCase):
             self.assertEqual(go(16)[0], ("new_plane", "b", "n", 15)); self.assertEqual(w.now.id, "a")
             w.settings["show"]["overhead"] = False; w.settled(); go(1); self.assertEqual(w.now.key, "blank")
 
+    def test_the_wall_is_off_at_set_hours(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, brightness=40, dim_for_tv=False); self.assertFalse(w.off())          # nobody asked for it
+            def at(text, a, b):
+                w.settings.update(off=True, off_from=a, off_to=b); w.clock = time.mktime(time.strptime("2026-12-23 " + text, "%Y-%m-%d %H:%M")); return w.off()
+            self.assertEqual([at(t, "23:00", "07:00") for t in ("22:59", "23:00", "03:00", "06:59", "07:00", "12:00")], [False, True, True, True, False, False])
+            self.assertEqual([at(t, "09:00", "17:30") for t in ("08:59", "09:00", "17:29", "17:30")], [False, True, True, False])
+            self.assertFalse(at("09:00", "09:00", "09:00"))
+            self.assertTrue(at("10:00", "09:00", "17:30")); self.assertEqual((w.light(), w.status()["off"]), (0, True))
+            w.settings["off"] = False; self.assertEqual((w.light(), w.status()["off"]), (40, False))
+
+    def test_the_real_wall_gets_nothing_but_black_while_it_is_off(self):
+        from aiohttp.test_utils import TestClient, TestServer
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, off=True, off_from="00:00", off_to="23:59", brightness=40); w.clock = time.mktime((2026, 12, 23, 12, 0, 0, 0, 0, -1)); w.frame = b"\x55" * 16384
+            async def run():
+                old, server.wall = server.wall, w
+                app = server.web.Application(middlewares=[server.guard]); app.add_routes(server.routes)
+                async with TestClient(TestServer(app)) as c:
+                    async def look():
+                        r = await c.get("/wall?id=abc"); b = await r.content.readexactly(4 + 11 + 3 + 8 + 16384); r.close(); return b[3], b[26:]
+                    self.assertEqual(await look(), (0, bytes(16384)))
+                    save = lambda b: c.post("/api/settings", json=b, headers={"X-Wall": "1"})
+                    s = await (await save({"off": False, "off_from": "25:00", "off_to": "6:00"})).json(); self.assertEqual([s["settings"][k] for k in ("off", "off_from", "off_to")], [False, "00:00", "23:59"])
+                    self.assertEqual(await look(), (40, b"\x55" * 16384))
+                    s = await (await save({"off": True, "off_from": "11:30", "off_to": "13:00"})).json(); self.assertTrue(s["off"]); self.assertEqual(json.load(open(d + "/settings.json"))["off_from"], "11:30")
+                server.wall = old
+            asyncio.run(run())
+
     def test_an_example_doesnt_cost_the_line_its_place(self):
         with tempfile.TemporaryDirectory() as d:
             w, go = self.wall(d, order=["home", "airport"], stay=10)

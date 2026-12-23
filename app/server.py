@@ -24,7 +24,9 @@ FPS = 12
 DEFAULTS = {
     "show": {k: True for k in TURNS + NEWS}, "order": TURNS, "stay": 15,      # seconds each screen stays
     "radius": 8, "names": {}, "dim_for_tv": True, "dim_to": 15, "brightness": 70, "drive": 15, "curb": 15, "airport": "",
+    "off": False, "off_from": "23:00", "off_to": "07:00",                     # every day the wall is dark between these
 }
+DARK = bytes(W * H * 2)
 
 
 class Wall:
@@ -234,7 +236,15 @@ class Wall:
             except (ConnectionError, RuntimeError):
                 self.watchers.discard(ws)
 
+    def off(self):
+        """Whether these are the hours in which the wall stays dark. They may go past midnight."""
+        s, now = self.settings, time.strftime("%H:%M", time.localtime(time.time()))
+        a, b = s["off_from"], s["off_to"]
+        return s["off"] and (a <= now < b if a < b else a != b and (now >= a or now < b))
+
     def light(self):
+        if self.off():
+            return 0
         dim = self.settings["dim_for_tv"] and self.state.tv
         return self.settings["dim_to"] if dim else self.settings["brightness"]
 
@@ -249,7 +259,7 @@ class Wall:
 
     def status(self):
         s = self.now or Screen("blank")
-        return {"scene": s.key, "kind": s.kind, "held": self.held and self.held.key, "round": self.round(), "light": self.light(), "tv": self.state.tv, "health": self.state.health, "settings": self.settings,
+        return {"scene": s.key, "kind": s.kind, "held": self.held and self.held.key, "round": self.round(), "light": self.light(), "off": self.off(), "tv": self.state.tv, "health": self.state.health, "settings": self.settings,
                 "flights": self.load(os.path.join(DATA, "flights.json"), []), "flighty": self.flighty(), "stories": self.src.stories.asks, "aeroapi": self.src.airport.asks, "used": self.src.airport.used(),
                 "airport": {k: self.src.airport.here[k] for k in ("code", "name", "city")},
                 "walls": [{k: l[k] for k in ("version", "signal", "since")} for l in self.links.values()],
@@ -334,7 +344,7 @@ async def wall_link(request):
                 if new and new["version"] not in (link["version"], offered):
                     offered = new["version"]
                     out += feed.offer(new["version"], new["sha256"], new["size"])
-            now = wall.frame
+            now = DARK if wall.off() else wall.frame       # the page goes on showing what would be up
             out += feed.picture(has, now)
             has = now
             if out:
@@ -415,6 +425,11 @@ async def settings(request):
             s[k] = max(low, min(high, int(b[k])))
     if "order" in b:
         s["order"] = order(b["order"])
+    if "off" in b:
+        s["off"] = bool(b["off"])
+    for k in ("off_from", "off_to"):
+        if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(b.get(k))):
+            s[k] = b[k]
     if "dim_for_tv" in b:
         s["dim_for_tv"] = bool(b["dim_for_tv"])
     if "airport" in b:

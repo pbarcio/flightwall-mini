@@ -17,6 +17,7 @@ from . import airport, feed, samples, scenes
 from .draw import H, W, Canvas, rgb565
 from .logos import Logos
 from .sources import Sources, State, Store
+from .times import is_off
 from .turns import MOST, NEWS, STALE, TURNS, Line, Screen, order
 
 DATA = os.environ.get("WALL_DATA", "/data")
@@ -122,6 +123,8 @@ class Wall:
         if self.queue:
             scene, d = self.queue.pop(0)
             return Screen(scene, "", d, 9, "sample")
+        if self.off():
+            return Screen("home", "", self.weather(), 10)       # for the page only. Nobody is asked anything now, so there is nothing else to tell
         news = self.news(now)
         if news:
             scene, d, seconds, _ = self.state.alerts.pop(0)
@@ -237,10 +240,7 @@ class Wall:
                 self.watchers.discard(ws)
 
     def off(self):
-        """Whether these are the hours in which the wall stays dark. They may go past midnight."""
-        s, now = self.settings, time.strftime("%H:%M", time.localtime(time.time()))
-        a, b = s["off_from"], s["off_to"]
-        return s["off"] and (a <= now < b if a < b else a != b and (now >= a or now < b))
+        return is_off(self.settings)
 
     def light(self):
         if self.off():

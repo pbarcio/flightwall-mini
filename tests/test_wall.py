@@ -310,6 +310,30 @@ class InTurn(unittest.TestCase):
             self.assertTrue(at("10:00", "09:00", "17:30")); self.assertEqual((w.light(), w.status()["off"]), (0, True))
             w.settings["off"] = False; self.assertEqual((w.light(), w.status()["off"]), (40, False))
 
+    def test_nobody_is_asked_while_the_wall_is_off(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, off=True, off_from="23:00", off_to="07:00", order=["overhead", "home"], show={"airport": False}); s = w.src; asked = []
+            at = lambda text: setattr(w, "clock", time.mktime(time.strptime("2026-12-23 " + text, "%Y-%m-%d %H:%M")))
+            async def job(): asked.append(w.clock); return "fine"
+            nap = asyncio.sleep
+            async def loop(rounds):
+                t = asyncio.create_task(s.keep_doing("plex", job, 5))
+                for _ in range(rounds): await nap(0)
+                t.cancel()
+            async def quick(seconds): w.clock += seconds; await nap(0)
+            def run():
+                asyncio.sleep = quick
+                try: asyncio.run(loop(60))
+                finally: asyncio.sleep = nap
+            # all night nothing, and from 7:00 on again
+            at("06:59"); s.cfg["tautulli"] = {}; s.cfg["tautulli"] = {"url": "", "key": ""}; first = w.clock + 60
+            s.state.planes = [{"hex": "a", "miles": 1, "bearing": 1}]; s.state.on["plex"] = [{"key": "1"}]; s.over, s.playing, s.airport.craft = True, set(), {"": "BOS", "x": {}}
+            run(); self.assertTrue(asked and first <= asked[0] <= first + 2, (asked[:2], first)); self.assertGreater(len(asked), 5)
+            self.assertEqual((s.state.planes, s.state.on, s.over, s.playing, s.airport.craft), ([], {}, None, None, {}))
+            # somebody who was playing all along isn't news in the morning
+            at("23:30"); w.now = None; self.assertEqual(go(30), [("home", "", "l", 30)])
+            w.queue = samples.make("doorbell"); self.assertEqual(go(9)[0], ("doorbell", "", "s", 9))          # an example still shows on the page
+
     def test_the_real_wall_gets_nothing_but_black_while_it_is_off(self):
         from aiohttp.test_utils import TestClient, TestServer
         with tempfile.TemporaryDirectory() as d:

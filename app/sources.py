@@ -16,7 +16,7 @@ from .cards import cards
 from .geo import bearing, flown, miles, on_the_way
 from .logos import AIRLINES
 from .stories import Stories
-from .times import parse
+from .times import is_off, parse
 
 ADSB = "https://opendata.adsb.fi/api"   # one request a second, personal use, wants to be named (the page does). adsb.lol allows only 500 a day
 ROUTES = "https://api.adsbdb.com/v0"
@@ -150,6 +150,11 @@ class Sources:
     async def keep_doing(self, name, job, every):
         failed = 0
         while True:
+            if is_off(self.settings):
+                self.rest()
+                failed = 0
+                await asyncio.sleep(2)
+                continue
             if await self.do(name, job):
                 failed = 0
             else:
@@ -159,6 +164,14 @@ class Sources:
                     if name == "planes":
                         self.state.planes = []      # old positions are worse than none
             await asyncio.sleep(self.pause(every, failed))
+
+    def rest(self):
+        """The wall is off: nobody is asked anything. Afterwards it is like after a start: what is old by then is gone, and
+        what is there already isn't news."""
+        self.state.planes = []
+        self.state.on.clear()
+        self.over = self.playing = self.rang = self.stories.before = None
+        self.airport.craft = {}
 
     @staticmethod
     def pause(every, failed):

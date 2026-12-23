@@ -42,7 +42,7 @@ Everything else is on the page:
 
 - **Screens:** switch them on and off, drag them into your order, set how long each stays. The play button shows an example on the wall.
 - **Flights:** follow a flight by its number.
-- **Settings:** your airport (the nearest one to begin with), brightness, hours in which the wall is off, how far to look for planes, how long you drive to the airport.
+- **Settings:** your airport (the nearest one to begin with), brightness, hours in which the wall is off (your apps and FlightAware aren't asked anything then), how far to look for planes, how long you drive to the airport.
 - **Connections:** what is connected, and what isn't answering.
 
 ## Connect your apps

@@ -46,6 +46,20 @@ In turn, in the order you drag them into, each for as long as you like:
 And news that jumps the line: a plane comes over, a rare or military plane, somebody you know flies by, somebody pressed play,
 something new at home, the doorbell. After it the wall goes back to the screen it interrupted, for the time it had left.
 
+### And once a year
+
+![Santa flies around the wall in the snow, with Rudolph in front](docs/santa.gif)
+
+From December 23 to 25 Santa takes the first spot, with Rudolph in front. The wall shows which city he is in, how long until he reaches you, how
+many gifts he has left behind and how far away he is. When he is at your house, that jumps the line too. The server works out his route from the
+time zones, around midnight in every place, so it needs no account and asks nobody.
+
+Can't wait? This shows him for a moment on any day:
+
+```sh
+curl -X POST -H "X-Wall: 1" http://YOUR-SERVER:8770/api/show/santa
+```
+
 ## How it works
 
 ```

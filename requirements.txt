@@ -1,3 +1,13 @@
-aiohttp==3.*
-Pillow==11.*
-segno==1.*
+# Exact versions, so that a build next year gives what was tested. The first three are ours, the rest comes with aiohttp.
+aiohttp==3.14.5
+Pillow==11.3.0
+segno==1.6.6
+aiohappyeyeballs==2.7.1
+aiosignal==1.4.0
+attrs==26.1.0
+frozenlist==1.8.0
+idna==3.22
+multidict==7.3.0
+propcache==0.5.4
+typing_extensions==4.16.0
+yarl==1.25.1

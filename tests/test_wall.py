@@ -382,6 +382,41 @@ class InTurn(unittest.TestCase):
                 server.wall = old
             asyncio.run(run())
 
+    def test_only_our_own_names(self):
+        for good in ("192.168.1.20:8770", "127.0.0.1", "[fd00::1]:8770", "[::1]", "nas:8770", "localhost:8770", "NAS.local:8770", "nas.lan", "nas.home.arpa", "wall.example.com", "Wall.Example.com:443", "wall.example.com."):
+            self.assertTrue(server.ours(good, ["wall.example.com"]), good)
+        for bad in ("evil.com", "evil.com:8770", "192.168.1.20.evil.com", "nas.local.evil.com", "xwall.example.com", "x.wall.example.com", "evil.com#.local", "a b", "", "evil.com:8770:1", "[evil.com]", "local.", "1.2.3.4.5"):
+            self.assertEqual(server.ours(bad, ["wall.example.com"]), bad == "local.", bad)
+
+    def test_says_when_it_isnt_well(self):
+        from aiohttp.test_utils import TestClient, TestServer
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d); w.cfg = {**w.cfg, "hosts": ["wall.example.com"]}
+            async def run():
+                old, server.wall = server.wall, w
+                app = server.web.Application(middlewares=[server.guard]); app.add_routes(server.routes)
+                async with TestClient(TestServer(app)) as c:
+                    async def ask(path="/healthz", **h):
+                        r = await c.get(path, headers=h); return r.status, await r.text()
+                    self.assertEqual((await ask())[0], 503)                     # nothing drawn yet
+                    w.drawn = time.monotonic(); self.assertEqual(await ask(), (200, "ok"))
+                    w.drawn -= server.SICK + 1; self.assertEqual(await ask(), (503, "no picture for 31 s"))
+                    w.drawn = time.monotonic()
+                    for path in ("/", "/api/status", "/frame", "/ws", "/healthz"):
+                        self.assertEqual((await ask(path, Host="evil.com:8770"))[0], 403)
+                    self.assertEqual((await ask("/api/status", Host="wall.example.com"))[0], 200)
+                    async with c.get("/wall?id=abc&rssi=-50&heap=90000") as r:
+                        await r.content.readexactly(10)
+                        self.assertEqual((await ask("/alive?id=abc&rssi=-71&heap=80000&low=70000"))[0], 200); await ask("/alive?id=nobody&rssi=1"); await ask("/alive?id=abc&rssi=x")
+                        self.assertEqual([(l["signal"], l["free"], l["low"]) for l in w.status()["walls"]], [(-71, 80000, 70000)])
+                server.wall = old
+            asyncio.run(run())
+
+    def test_starts_over_when_no_picture_comes(self):
+        code = "import threading,time\nfrom app import server\nclass W:\n  still=lambda s: 121\nserver.watch(W(), type('E',(),{'wait':lambda s,t: time.sleep(.01)})())"
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=20, cwd=os.path.join(os.path.dirname(__file__), ".."))
+        self.assertEqual((r.returncode, r.stdout), (1, "no picture for 120 seconds, starting over\n"))
+
     def test_an_example_doesnt_cost_the_line_its_place(self):
         with tempfile.TemporaryDirectory() as d:
             w, go = self.wall(d, order=["home", "airport"], stay=10)

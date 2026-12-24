@@ -2,11 +2,13 @@
 (the real wall and the preview page)."""
 import asyncio
 import datetime
+import ipaddress
 import json
 import os
 import random
 import re
 import socket
+import threading
 import time
 from dataclasses import replace
 
@@ -28,6 +30,7 @@ DEFAULTS = {
     "off": False, "off_from": "23:00", "off_to": "07:00",                     # every day the wall is dark between these
 }
 DARK = bytes(W * H * 2)
+SICK, DEAD = 30, 120            # seconds without a new look at the picture: when we say so, and when we give up
 
 
 class Wall:
@@ -51,6 +54,7 @@ class Wall:
         self.queue = []            # samples asked for on the page
         self.last_img = Image.new("RGB", (W, H))
         self.from_img = None
+        self.started, self.drawn = time.monotonic(), 0      # when a picture was last drawn without trouble
 
     @staticmethod
     def load(path, empty):
@@ -188,11 +192,19 @@ class Wall:
             t0 = time.monotonic()
             try:
                 await self.step()
+                self.drawn = time.monotonic()
             except Exception as e:
                 print("drawing failed:", self.now and self.now.key, type(e).__name__, e, flush=True)
                 self.now = None
                 await asyncio.sleep(1)
             await asyncio.sleep(max(0.01, 1 / FPS - (time.monotonic() - t0)))
+
+    def still(self):
+        """Seconds since a picture was last drawn."""
+        return time.monotonic() - (self.drawn or self.started)
+
+    def well(self):
+        return bool(self.drawn) and self.still() < SICK
 
     async def step(self):
         now, on = time.time(), self.now
@@ -281,7 +293,7 @@ class Wall:
         return {"scene": s.key, "kind": s.kind, "held": self.held and self.held.key, "round": self.round(), "light": self.light(), "off": self.off(), "tv": self.state.tv, "health": self.state.health, "settings": self.settings,
                 "flights": self.load(os.path.join(DATA, "flights.json"), []), "flighty": self.flighty(), "stories": self.src.stories.asks, "aeroapi": self.src.airport.asks, "used": self.src.airport.used(),
                 "santa": self.where_santa(), "airport": {k: self.src.airport.here[k] for k in ("code", "name", "city")},
-                "walls": [{k: l[k] for k in ("version", "signal", "since")} for l in self.links.values()],
+                "walls": [{k: l[k] for k in ("version", "signal", "since", "free", "low")} for l in self.links.values()],
                 "live": {"overhead": len(self.state.planes), "playing": len(self.state.sessions), "board": [sum(c["rank"] == k for c in self.state.cards) for k in (0, 1, 2)], "tracked": len(self.state.people)},
                 "seen": self.src.store.counts(), "people": [{k: p.get(k) for k in ("who", "number", "part", "lands", "status", "day")} for p in self.state.people]}
 
@@ -300,9 +312,25 @@ wall = None
 routes = web.RouteTableDef()
 
 
+def ours(host, own=()):
+    """Whether we go by this name. Any site can point its own name at our address and then read everything here through a visitor's browser.
+    It can't do that with a plain address, a name without dots or the endings kept for home networks. Every other name has to be in config.json."""
+    name = re.sub(r":\d+$", "", host.strip().lower()).rstrip(".")
+    try:
+        ipaddress.ip_address(name.strip("[]"))
+        return True
+    except ValueError:
+        pass
+    if not re.fullmatch(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*", name):
+        return False
+    return "." not in name or name.endswith((".local", ".lan", ".home", ".internal", ".home.arpa")) or name in [str(o).lower() for o in own]
+
+
 @web.middleware
 async def guard(request, handler):
     """Changes must come from our own page, not from another site open in the same browser."""
+    if not ours(request.host, wall.cfg.get("hosts") or ()):
+        raise web.HTTPForbidden(text='The wall doesn\'t know itself by this name. If it is yours, add it to config.json, like "hosts": ["wall.example.com"], and restart.\n')
     if request.method not in ("GET", "HEAD") and request.headers.get("X-Wall") != "1":
         raise web.HTTPForbidden()
     r = await handler(request)
@@ -318,6 +346,8 @@ async def page(request):
 
 @routes.get("/healthz")
 async def healthz(request):
+    if not wall.well():
+        return web.Response(status=503, text=f"no picture for {int(wall.still())} s")
     return web.Response(text="ok")
 
 
@@ -335,7 +365,7 @@ async def wall_link(request):
     if not name:
         raise web.HTTPBadRequest()
     number = lambda k: int(q[k]) if re.fullmatch(r"-?\d{1,9}", q.get(k, "")) else 0
-    link = {"version": q.get("v", "")[:20], "signal": number("rssi"), "since": time.time(), "wake": asyncio.Event()}
+    link = {"version": q.get("v", "")[:20], "signal": number("rssi"), "since": time.time(), "free": number("heap"), "low": 0, "wake": asyncio.Event()}
     starts = [STARTS.get(c, c) for c in re.sub(r"[^0-9a-f]", "", q.get("starts", ""))[:24]]
     print(f"wall {name} connected: version {link['version']}, signal {link['signal']}, {number('heap')} bytes free, starts since last time: {', '.join(starts) or 'none'}", flush=True)
     r = web.StreamResponse(headers={"Content-Type": "application/octet-stream"})
@@ -378,8 +408,19 @@ async def wall_link(request):
         if wall.links.get(name) is link:
             del wall.links[name]
             await wall.tell()
-        print(f"wall {name} left after {int(time.time() - link['since'])} s", flush=True)
+        print(f"wall {name} left after {int(time.time() - link['since'])} s, last signal {link['signal']}, least memory {link['low'] or 'unknown'}", flush=True)
     return r
+
+
+@routes.get("/alive")
+async def alive(request):
+    """Every few minutes the real wall says how it is doing. While it listens on /wall it can't say anything there."""
+    link = wall.links.get(request.query.get("id", ""))
+    if link:
+        for k, name in (("signal", "rssi"), ("free", "heap"), ("low", "low")):
+            if re.fullmatch(r"-?\d{1,9}", request.query.get(name, "")):
+                link[k] = int(request.query[name])
+    return web.Response(text="ok")
 
 
 @routes.get("/firmware.bin")
@@ -539,11 +580,21 @@ async def drop_flight(request):
     return web.json_response(wall.status())
 
 
+def watch(wall, done):
+    """Runs beside everything else. When no picture comes any more, stop for good: Docker starts us again."""
+    while not done.wait(5):
+        if wall.still() > DEAD:
+            print(f"no picture for {DEAD} seconds, starting over", flush=True)
+            os._exit(1)
+
+
 async def life(app):
     global wall
     wall = Wall()
-    jobs = await wall.src.start() + [asyncio.create_task(wall.run())]
+    jobs, done = await wall.src.start() + [asyncio.create_task(wall.run())], threading.Event()
+    threading.Thread(target=watch, args=(wall, done), daemon=True).start()
     yield
+    done.set()
     for j in jobs:
         j.cancel()
     await wall.src.http.close()

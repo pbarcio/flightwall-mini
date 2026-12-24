@@ -34,7 +34,11 @@ docker compose up -d --build
 Open `http://YOUR-SERVER:8770`. You see the wall's picture live, before you have touched any hardware.
 
 Without docker compose (on Unraid, for example): copy `deploy.env.example` to `deploy.env`, fill it in and run `./deploy.sh`.
-It also runs the tests first.
+It also runs the tests first. When a new version doesn't come up, the one before goes on, and `./deploy.sh back` returns to it any time.
+
+**Your own domain** in front of it, like `wall.example.com`? Put it into `config.json`: `"hosts": ["wall.example.com"]`. The wall's page only
+answers to plain addresses, names without a dot, names for home networks (`.local`, `.lan`, `.home.arpa`…) and the names listed there. That way
+another website can't read it through your browser. There is no login, so don't put it on the internet without one in front.
 
 ## 2. Make it yours
 
@@ -110,6 +114,7 @@ The wall reconnects by itself within seconds.
 ## When something is wrong
 
 - **A connection says "Not answering":** the page shows the kind of error next to it. `HTTP 401` means a wrong key.
+- **"The wall doesn't know itself by this name":** add the name to `hosts` in `config.json`, see [above](#1-start-it).
 - **The container keeps restarting:** `docker logs flightwall`. Most often the data folder belongs to another user, or `config.json` has a comma too many.
 - **No planes at all:** the free plane service allows one question a second for each home. Don't run two copies of the server.
 - **The wall says "Waiting for server":** see [the wall's side](flashing.md#when-something-is-wrong).

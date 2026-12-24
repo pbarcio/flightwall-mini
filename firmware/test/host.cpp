@@ -40,12 +40,24 @@ int main(int n, char** a) {
     auto to = [&](const char* s) { static char p[300]; snprintf(p, sizeof p, "%s/%s.raw", a[2], s); save(p); };
     screenSetup(c, "Wall-Setup", "48213907", "New here"); to("setup");
     screenSetup(c, "Wall-Setup", "00000000", "Set me up"); to("setup2");
+    screenPhone(c, "192.168.4.1", false); to("phone");
+    screenPhone(c, "192.168.4.1", true); to("reading");
     screenNote(c, "Joining Wi-Fi", "A network with a very long name", "", AMBER); to("joining");
     screenNote(c, "Wrong password", "Café Wi-Fi", "Try again on your phone", RED); to("wrong");
     screenNote(c, "No server", "192.168.1.20:8770", "Check it on your phone", RED); to("notower");
     screenAway(c, 1000000 * 86400L + 12 * 3600 + 5 * 60, true, "Waiting for server"); to("away");
     screenAway(c, 0, false, "Waiting for server"); to("away0");
     screenUpdate(c, 62); to("update");
+    return 0;
+  }
+  if (n > 1 && !strcmp(a[1], "name")) {          // one question on stdin -> the answer
+    static unsigned char q[600], out[540];
+    const unsigned char ip[4] = {192, 168, 4, 1};
+    size_t got = fread(q, 1, sizeof q, stdin);
+    unsigned char* exact = (unsigned char*)malloc(got + !got);      // so that reading too far is noticed
+    memcpy(exact, q, got);
+    fwrite(out, 1, nameReply(exact, got, out, ip), stdout);
+    free(exact);
     return 0;
   }
   std::string h, v, s;
@@ -56,6 +68,10 @@ int main(int n, char** a) {
   assert(splitHost("a:1", h, p) && p == 1);
   for (const char* bad : {"", ":80", "a b", "a/b", "a:", "a:0", "a:70000", "a:8x", "a\r\nX: y", "a:80:90"}) assert(!splitHost(bad, h, p));
   assert(jsonText("a\"b\\c\n<é") == "\"a\\\"b\\\\c\\u000a\\u003cé\"");
+  std::string form = "ssid=My+Caf%C3%A9+%26+Bar&pass=a%2Bb%3D%25c%&server=+http%3A%2F%2F10.0.0.5%3A8770%2F";
+  assert(formValue(form, "ssid") == "My Café & Bar" && formValue(form, "pass") == "a+b=%c%" && tidyHost(formValue(form, "server")) == "10.0.0.5:8770");
+  assert(formValue(form, "sid") == "" && formValue("", "ssid") == "" && formValue("pass=", "pass") == "" && formValue("xssid=1&ssid=2", "ssid") == "2" && formValue("ssid=%4", "ssid") == "%4");
+  assert(tidyHost(" / ") == "" && tidyHost("wall.local") == "wall.local");
   std::string sha(64, 'a');
   assert(readOffer(("0.2.0 " + sha + " 900000").c_str(), v, s, size) && v == "0.2.0" && s == sha && size == 900000);
   for (std::string bad : {std::string(""), std::string("0.2.0 abc 900000"), "0.2.0 " + sha + " 5", "0.2.0 " + sha + " 99999999", "0.2.0 " + sha, "0.2.0 " + std::string(64, 'z') + " 900000"}) assert(!readOffer(bad.c_str(), v, s, size));

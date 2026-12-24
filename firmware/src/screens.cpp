@@ -13,6 +13,18 @@ void screenSetup(Canvas& c, const char* network, const char* code, const char* t
   c.text(68, 59, code, SMALL, WHITE, 60);
 }
 
+void screenPhone(Canvas& c, const char* address, bool reading) {
+  char s[64];
+  snprintf(s, sizeof s, "http://%s", address);
+  c.clear();
+  c.qr(s);
+  c.text(68, 12, reading ? "Page open" : "Phone is in", SMALL, GREEN, 60);
+  c.text(68, 23, reading ? "Pick your" : "Page opens", LIGHT, SOFT, 60);
+  c.text(68, 33, reading ? "Wi-Fi there" : "by itself.", LIGHT, SOFT, 60);
+  c.text(68, 47, reading ? "Lost it?" : "If not, scan", LIGHT, SOFT, 60);
+  c.text(68, 59, address, SMALL, WHITE, 60);
+}
+
 void screenNote(Canvas& c, const char* title, const char* line1, const char* line2, uint16_t color) {
   c.clear();
   c.middle(22, title, SEMI, color);

@@ -1,5 +1,5 @@
 """python -m unittest tests.test_firmware   (inside the builder image): the wall's own C++ against the server's side."""
-import hashlib, os, random, subprocess, tempfile, unittest
+import hashlib, os, random, struct, subprocess, tempfile, unittest
 from app import feed
 
 HERE = os.path.dirname(__file__)
@@ -61,3 +61,23 @@ class Firmware(unittest.TestCase):
         rnd = random.Random(9)
         for seed in range(60):
             self.assertIn(self.stream(rnd.randbytes(6000), seed)[0], (0, 3))
+
+    def ask(self, question):
+        r = subprocess.run([self.exe, "name"], input=question, capture_output=True)
+        self.assertEqual((r.returncode, r.stderr), (0, b"")); return r.stdout
+
+    def test_every_name_leads_to_the_setup_page(self):
+        name = b"\x07captive\x05apple\x03com\x00"
+        head = lambda flags=0x0100, one=1, more=0: struct.pack(">6H", 0x1234, flags, one, 0, 0, more)
+        q = lambda kind: name + struct.pack(">2H", kind, 1)
+        a = self.ask(head() + q(1))
+        self.assertEqual(a, struct.pack(">6H", 0x1234, 0x8580, 1, 1, 0, 0) + q(1) + b"\xc0\x0c" + struct.pack(">2HIH", 1, 1, 5, 4) + bytes([192, 168, 4, 1]))
+        # with the newer extras at the end the answer is the same: the library we had before said "no such name"
+        self.assertEqual(self.ask(head(more=1) + q(1) + b"\x00" + struct.pack(">HHIH", 41, 1232, 0, 0)), a)
+        for kind in (28, 65):                    # IPv6, and how to reach it over HTTPS: there is none
+            self.assertEqual(self.ask(head() + q(kind)), struct.pack(">6H", 0x1234, 0x8580, 1, 0, 0, 0) + q(kind))
+        for bad in (b"", head(), head() + name, head(0x8180) + q(1), head(0x2800) + q(1), head(one=2) + q(1) + q(1), head() + b"\xc0\x0c\x00\x01\x00\x01", head() + b"\x3f" + b"a" * 20):
+            self.assertEqual(self.ask(bad), b"")
+        rnd = random.Random(3)
+        for _ in range(150):
+            self.assertLessEqual(len(self.ask(head() + rnd.randbytes(rnd.randrange(1, 500)))), 540)

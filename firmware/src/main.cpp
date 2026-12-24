@@ -26,6 +26,8 @@ static WiFiClient server;
 static Mode mode;
 static Why why;
 static uint32_t since, lastData, lastTry, lastWifi, noteUntil, clockAt;
+static Phone shown = NOBODY;                 // what the setup screen says about a phone
+static bool phoneLeft = false;
 static bool fromServer = false;              // the picture on the wall came from the server
 static volatile int reason = 0;             // why the last try to join failed
 
@@ -65,7 +67,10 @@ static void enterJoining() {
 
 static void drawSetup() {
   static const char* TITLES[] = {"New here", "Set me up", "No Wi-Fi", "No server"};
-  screenSetup(canvas, PORTAL_NAME, portalCode(), TITLES[why]);
+  shown = portalPhone();
+  if (shown == NOBODY) screenSetup(canvas, PORTAL_NAME, portalCode(), phoneLeft ? "Scan again" : TITLES[why]);
+  else screenPhone(canvas, PORTAL_PAGE, shown == READING);
+  phoneLeft = shown != NOBODY;
   panelLight(SETUP_LIGHT);
   panelShow(canvas);
   fromServer = false;
@@ -75,7 +80,10 @@ static void drawSetup() {
 static void enterSetup(Why w) {
   server.stop();
   mode = SETUP; why = w; since = lastTry = millis();
+  phoneLeft = false;
   WiFi.disconnect();
+  panelLight(SETUP_LIGHT);
+  say("One moment", "Looking for Wi-Fi", "", AMBER);
   portalStart();
   drawSetup();
 }
@@ -130,11 +138,15 @@ static void tryWish(const Wish& w) {
 static void runSetup() {
   Wish w;
   if (portalWish(w)) { tryWish(w); lastTry = millis(); return; }
-  if (noteUntil && millis() > noteUntil) drawSetup();
+  if (noteUntil ? millis() > noteUntil : portalPhone() != shown) drawSetup();
   // Go back by itself when the Wi-Fi returns, unless a phone is busy here.
   uint32_t pause = why == ASKED ? 5 * MINUTE : MINUTE;
-  if (!saved.ssid.length() || WiFi.softAPgetStationNum() || millis() - lastTry < pause) return;
-  begin(saved.ssid, saved.pass);
+  if (!saved.ssid.length() || shown != NOBODY || millis() - lastTry < pause) return;
+  lastTry = millis();
+  if (WiFi.status() != WL_CONNECTED) {
+    if (!portalFinds(saved.ssid)) return;     // trying to join takes the radio away from a phone for much longer
+    begin(saved.ssid, saved.pass);
+  }
   if (waitForWifi(12000) && (saved.proven || serverAnswers(saved.server))) { enterLive(); return; }
   WiFi.disconnect();
   lastTry = millis();

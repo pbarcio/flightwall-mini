@@ -72,7 +72,8 @@ Connect the board's USB-A port to the computer with the A-to-A cable. Then, as r
 The wall now shows a QR code.
 
 1. Scan it with your phone's camera and tap to join **Wall-Setup**. Or join by hand: the 8 digits on the wall are the password.
-2. A page opens by itself. If it doesn't, open `http://192.168.4.1`.
+2. The wall says "Phone is in", and a page opens on the phone within a few seconds. If it doesn't, scan the wall's new code, or open `http://192.168.4.1`.
+   If the wall says "Scan again", the phone left its network: just scan the code once more.
 3. Pick your Wi-Fi and type its password. It has to be a **2.4 GHz** network; the chip can't use 5 GHz. A hidden network goes under
    **Another network**.
 4. Check the server address under **More**, and tap **Connect**.

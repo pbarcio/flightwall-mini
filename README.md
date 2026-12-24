@@ -24,7 +24,7 @@ movies, the doorbell, clock and weather.
 2. **[Open the wall and put the firmware on it](docs/flashing.md).** You need a screwdriver, a USB-A to USB-A data cable, and a
    Linux computer with Docker.
 3. **Scan the QR code** on the wall with your phone, pick your Wi-Fi, and the wall shows the server's picture.
-4. **[Connect what you have](docs/setup.md#connect-your-apps):** Plex, Sonarr, Radarr, Home Assistant, Flighty, the airport's timetable.
+4. **[Connect what you have](docs/setup.md#connect-your-apps):** Plex, your media library, Home Assistant, Flighty, the airport's timetable.
    All of it is optional. Planes overhead and the clock work without any account.
 
 ## What it can show
@@ -39,7 +39,7 @@ In turn, in the order you drag them into, each for as long as you like:
 | Followed flights: when they leave, where they are, when they land | a flight number, or the Flighty app on a Mac |
 | Picking someone up: when to leave for the airport | the same |
 | Now playing | Plex with Tautulli |
-| Arrivals at home: new and coming shows and movies | Sonarr, Radarr |
+| Arrivals at home: new and coming shows and movies | a media library manager, see [the setup](docs/setup.md#connect-your-apps) |
 | Clock and weather | Home Assistant, for the weather |
 | Santa, on Christmas Eve: where he is and when he is at your house | nothing |
 
@@ -63,7 +63,7 @@ curl -X POST -H "X-Wall: 1" http://YOUR-SERVER:8770/api/show/santa
 ## How it works
 
 ```
- planes, timetable, Plex, Sonarr, Radarr,
+ planes, timetable, Plex, media library,
  Home Assistant, Flighty
               |
               v

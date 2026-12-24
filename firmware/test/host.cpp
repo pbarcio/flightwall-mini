@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include "../src/feed.h"
 #include "../src/screens.h"
+#include "../src/trial.h"
 #include "../src/words.h"
 
 static Canvas c;
@@ -60,6 +61,15 @@ int main(int n, char** a) {
     free(exact);
     return 0;
   }
+  Trial t;                                       // not new: nothing to decide
+  assert(!t.failed(99 * 60000) && !t.passed(1000) && !t.passed(99 * 60000));
+  t = Trial(); t.on = true;                      // never hears the server
+  assert(!t.failed(5 * 60000) && t.failed(6 * 60000 + 1));
+  t = Trial(); t.on = true;                      // hears it after 20 seconds: five minutes later it may stay
+  for (uint32_t s = 20; s < 320; s += 5) assert(!t.passed(s * 1000) && !t.failed(s * 1000));
+  assert(t.passed(320 * 1000));
+  t = Trial(); t.on = true;                      // hears it once and never again
+  assert(!t.passed(20000) && !t.failed(6 * 60000 + 1) && t.failed(20001 + 6 * 60000));
   std::string h, v, s;
   uint16_t p;
   uint32_t size;

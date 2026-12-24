@@ -7,31 +7,32 @@
 #include "panel.h"
 #include "screens.h"
 #include "store.h"
+#include "trial.h"
 #include "words.h"
 
-// New firmware stays on trial until the server has answered it once. If it crashes or can't get there, the old one comes back.
 extern "C" bool verifyRollbackLater() { return true; }
 
-static bool trial = false;
+static Trial trial;
 
 void updateBoot() {
   esp_ota_img_states_t s;
-  trial = esp_ota_get_state_partition(esp_ota_get_running_partition(), &s) == ESP_OK && s == ESP_OTA_IMG_PENDING_VERIFY;
+  trial.on = esp_ota_get_state_partition(esp_ota_get_running_partition(), &s) == ESP_OK && s == ESP_OTA_IMG_PENDING_VERIFY;
   String trying = storeNote("trying");
-  if (trying.length() && trying != FW_VERSION) storeNote("bad", trying);   // it didn't last: don't take it again
-  if (trying.length() && !trial) storeNote("trying", "");
+  // It didn't last: don't take it again. Unless somebody pulled the plug during its trial, that says nothing about it.
+  if (trying.length() && trying != FW_VERSION && esp_reset_reason() != ESP_RST_POWERON) storeNote("bad", trying);
+  if (trying.length() && !trial.on) storeNote("trying", "");
 }
 
 void updateWorks() {
-  if (!trial) return;
-  trial = false;
+  if (!trial.passed(millis())) return;
+  trial.on = false;
   esp_ota_mark_app_valid_cancel_rollback();
   storeNote("trying", "");
   storeNote("bad", "");
 }
 
 void updateMind() {
-  if (trial && millis() > 6 * 60000) esp_ota_mark_app_invalid_rollback_and_reboot();
+  if (trial.failed(millis())) esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
 static bool install(const std::string& sha, uint32_t size, Canvas& c) {
@@ -75,7 +76,7 @@ static int tries = 0;
 bool updateWanted(const char* offer) {
   std::string version, sha;
   uint32_t size;
-  return !trial && tries < 3 && readOffer(offer, version, sha, size) && version != FW_VERSION && storeNote("bad") != version.c_str();
+  return !trial.on && tries < 3 && readOffer(offer, version, sha, size) && version != FW_VERSION && storeNote("bad") != version.c_str();
 }
 
 void updateInstall(const char* offer, Canvas& c) {

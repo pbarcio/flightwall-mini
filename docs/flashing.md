@@ -98,8 +98,9 @@ New screens don't need this. If you change the wall's own program, raise the num
 ./build.sh --publish
 ```
 
-Every connected wall gets it within seconds and restarts. A new version that can't reach the server is meant to go back to the old one by itself; that
-has not happened to us yet, so it is untested.
+Every connected wall gets it within seconds and restarts. A new version is on trial for five minutes: if it crashes or doesn't hear the server, the
+wall goes back to the old one by itself and doesn't take that version again. We tried it with one that crashes on purpose. So leave the wall plugged
+in for those minutes. Every five minutes the wall also tells the server its signal and free memory, see `walls` at `http://YOUR-SERVER:8770/api/status`.
 
 If the data folder isn't `./data`, set `DATA` in `deploy.env`.
 

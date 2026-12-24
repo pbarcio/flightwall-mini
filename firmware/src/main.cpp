@@ -25,7 +25,7 @@ static Feed feed(canvas);
 static WiFiClient server;
 static Mode mode;
 static Why why;
-static uint32_t since, lastData, lastTry, lastWifi, noteUntil, clockAt;
+static uint32_t since, lastData, lastTry, lastWifi, lastTold, noteUntil, clockAt;
 static Phone shown = NOBODY;                 // what the setup screen says about a phone
 static bool phoneLeft = false;
 static bool fromServer = false;              // the picture on the wall came from the server
@@ -154,12 +154,29 @@ static void runSetup() {
 
 // ---- the link to the server ----
 
+static unsigned wallId() { return ESP.getEfuseMac() >> 24 & 0xFFFFFF; }
+
+// How the wall is doing: signal, free memory and the least there ever was. On its own connection, because the feed only goes one way.
+static void tellServer() {
+  std::string host;
+  uint16_t port;
+  if (!splitHost(saved.server.c_str(), host, port)) return;
+  char path[96];
+  snprintf(path, sizeof path, "/alive?id=%06x&rssi=%d&heap=%u&low=%u", wallId(), (int)WiFi.RSSI(), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
+  WiFiClient net;
+  HTTPClient http;
+  http.setConnectTimeout(1000);
+  http.setTimeout(1000);
+  if (http.begin(net, host.c_str(), port, path)) http.GET();
+  http.end();
+}
+
 static bool openFeed() {
   std::string host;
   uint16_t port;
   if (!splitHost(saved.server.c_str(), host, port) || !server.connect(host.c_str(), port, 3000)) return false;
   server.setNoDelay(true);
-  server.printf("GET /wall?id=%06x&v=%s&rssi=%d&heap=%u&starts=%s HTTP/1.0\r\nHost: %s\r\n\r\n", (unsigned)(ESP.getEfuseMac() >> 24 & 0xFFFFFF), FW_VERSION, WiFi.RSSI(), ESP.getFreeHeap(), storeNote("why").c_str(), saved.server.c_str());
+  server.printf("GET /wall?id=%06x&v=%s&rssi=%d&heap=%u&starts=%s HTTP/1.0\r\nHost: %s\r\n\r\n", wallId(), FW_VERSION, WiFi.RSSI(), ESP.getFreeHeap(), storeNote("why").c_str(), saved.server.c_str());
   server.setTimeout(4);
   String line = server.readStringUntil('\n');
   bool ok = line.startsWith("HTTP/1.") && line.indexOf(" 200") > 0;
@@ -190,15 +207,15 @@ static void runLive() {
       if (!fromServer) { fromServer = true; panelLight(feed.light); }
       panelShow(canvas);
       if (!saved.proven) { saved.proven = true; storeSave(); }
-      updateWorks();
     }
-    if (feed.gotTime) { feed.gotTime = false; clockAt = now; }
+    if (feed.gotTime) { feed.gotTime = false; clockAt = now; if (fromServer) updateWorks(); }      // comes every 5 seconds
     if (feed.gotLight) { feed.gotLight = false; panelLight(feed.light); }
     if (feed.gotOffer) {
       feed.gotOffer = false;
       if (updateWanted(feed.offer)) { server.stop(); updateInstall(feed.offer, canvas); lastTry = 0; fromServer = false; return; }
     }
     if (now - lastData > 15000) server.stop();
+    if (!n && now - lastTold > 5 * MINUTE) { lastTold = now; tellServer(); }
     if (!n) delay(2);
     return;
   }

@@ -244,7 +244,7 @@ class AtTheAirport(unittest.TestCase):
 
 class InTurn(unittest.TestCase):
     def test_order(self):
-        self.assertEqual(order(["home", "nope", "board", "home"]), ["home", "board", "overhead", "airport", "playing", "tracked", "pickup"]); self.assertEqual(order("x"), TURNS)
+        self.assertEqual(order(["home", "nope", "board", "home"]), ["santa", "home", "board", "overhead", "airport", "playing", "tracked", "pickup"]); self.assertEqual(order("x"), TURNS)
 
     def test_the_line_goes_round_and_nobody_waits_twice(self):
         have = {"overhead": "abc", "home": "h", "playing": "1234"}
@@ -278,7 +278,7 @@ class InTurn(unittest.TestCase):
             w, go = self.wall(d, order=["home", "overhead"], stay=20, show={"airport": False})
             plane = lambda h: {"hex": h, "miles": 2, "bearing": 10, "type_name": "Boeing"}
             w.state.planes = [plane("a"), plane("b")]
-            self.assertEqual(w.settings["order"][:3], ["home", "overhead", "airport"]); self.assertEqual(w.round(), 60)
+            self.assertEqual(w.settings["order"][:4], ["santa", "home", "overhead", "airport"]); self.assertEqual(w.round(), 60)
             self.assertEqual(go(28), [("home", "", "l", 20), ("overhead", "a", "l", 8)])
             w.state.alert("started", {"who": "Ann", "title": "Dune"}, 9); w.state.alert("doorbell", {}, 12); began = w.now.began
             self.assertEqual(go(21 + 12 + 5), [("doorbell", "", "n", 12), ("started", "", "n", 9), ("overhead", "a", "l", 12), ("overhead", "b", "l", 5)])
@@ -309,6 +309,36 @@ class InTurn(unittest.TestCase):
             self.assertFalse(at("09:00", "09:00", "09:00"))
             self.assertTrue(at("10:00", "09:00", "17:30")); self.assertEqual((w.light(), w.status()["off"]), (0, True))
             w.settings["off"] = False; self.assertEqual((w.light(), w.status()["off"]), (40, False))
+
+    def test_santa_goes_around_the_world_and_comes_here_too(self):
+        from app import santa
+        at = lambda *x: datetime.datetime(*x, tzinfo=datetime.timezone.utc).timestamp()
+        midnight = time.mktime((2026, 12, 25, 0, 0, 0, 0, 0, -1))
+        for lat, lon in ((42.37, -70.97), (39.74, -104.99), (51.5, -0.1), (-36.8, 174.8)):
+            r = santa.route(2026, lat, lon); names = [p["city"] for _, _, p in r]
+            self.assertEqual((r[0][0], len(names)), (at(2026, 12, 24, 10), len(set(names)))); self.assertGreater(len(names), 95)
+            self.assertTrue(all(a[0] < a[1] <= b[0] for a, b in zip(r, r[1:])))                                     # never in two places
+            here = [s for s in r if s[2]["city"] == santa.HOME]; self.assertEqual(len(here), 1); self.assertTrue(midnight <= here[0][0] < midnight + 3600)
+            self.assertFalse(any(miles(lat, lon, p["lat"], p["lon"]) < 25 for _, _, p in r if p["city"] != santa.HOME))
+            # every ten minutes: only at Christmas, a picture each time, and the gifts only get more
+            had, seen = 0, set()
+            for now in range(int(at(2026, 12, 22)), int(at(2026, 12, 28)), 600):
+                d = santa.where(lat, lon, now)
+                self.assertEqual(bool(d), at(2026, 12, 23, 9) <= now < max(r[-1][1] + 3600, midnight + 86400), now)
+                if d:
+                    self.assertGreaterEqual(d["gifts"], had); had = d["gifts"]; seen.add(d["phase"]); self.assertTrue(0 <= d["part"] <= 1 and 0 <= d["miles"] < 12500)
+                    scenes.draw("santa", Canvas(), now % 40 / 2, d, None)
+            self.assertEqual((had, seen), (santa.GIFTS, {"ready", "flying", "there", "done"}))
+        self.assertIsNone(santa.where(42.37, -70.97, at(2026, 7, 4)))
+
+    def test_santa_is_news_once_when_he_is_here(self):
+        from app import santa
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, order=["home"], show={"airport": False})
+            since, until, _ = next(s for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == santa.HOME)
+            w.clock = since - 7; seen = go(60); self.assertEqual([(k, kind) for k, _, kind, _ in seen if kind == "n"], [("santa", "n")]); self.assertIn("Here around", w.where_santa())
+            w.settings["show"]["santa"] = False; w.settled(); w.clock = until + 60; self.assertNotIn("santa", [s[0] for s in go(60)]); self.assertIn("He was here at", w.where_santa())
+            w.clock += 3 * 86400; self.assertIsNone(w.where_santa()); self.assertEqual(w.screens("santa"), [])
 
     def test_nobody_is_asked_while_the_wall_is_off(self):
         with tempfile.TemporaryDirectory() as d:

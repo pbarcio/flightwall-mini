@@ -6,7 +6,7 @@ import time
 
 import segno
 
-from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, house, open_book, plane, width, wrap
+from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, house, open_book, plane, reindeer, sleigh, width, wrap
 
 TOP = W - width("12:59", SMALL) - 6     # how far the first line may go: the time is in the upper right corner of every screen
 COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -465,6 +465,89 @@ def doorbell(c, t, d, logos):
     c.text(59, 55, "door", LARGE, WHITE)
 
 
+def _around(p, x0=20, x1=108, y0=10, y1=52):
+    """The way around the screen: along the top to the right, down, and back along the bottom. Where one is after p dots, and
+    whether that is towards the left. Before the start he is still coming in from the left."""
+    r = (y1 - y0) / 2
+    side, bend = x1 - x0, math.pi * r
+    if p < side:
+        return x0 + p, y0, False
+    p = (p - side) % (2 * (side + bend))
+    if p < bend:
+        a = p / r
+        return x1 + math.sin(a) * r, y0 + r - math.cos(a) * r, a > math.pi / 2
+    if p < bend + side:
+        return x1 - (p - bend), y1, True
+    if p < 2 * bend + side:
+        a = (p - bend - side) / r
+        return x0 - math.sin(a) * r, y1 - r + math.cos(a) * r, a < math.pi / 2
+    return x0 + p - 2 * bend - side, y0, False
+
+
+def _snow(c, t, flakes, bright):
+    """Snow that never lands in the same place twice in a row; the near flakes are brighter and faster."""
+    for i in range(flakes):
+        rnd = random.Random(i)
+        near = rnd.choice((0.45, 0.7, 1))
+        y = (rnd.uniform(0, H) + t * (7 + 11 * near)) % H
+        x = (rnd.uniform(0, W) + math.sin(t * rnd.uniform(0.5, 1.4) + i) * 4) % W
+        v = int(bright * near)
+        c.d.point((x, y), fill=(v, v, v))
+        if near == 1 and i % 2:
+            c.d.rectangle((x, y, x + 1, y + 1), fill=(v, v, v))
+
+
+def _team(c, t):
+    """Rudolph first, two more behind him and then the sleigh, each on the same way around the screen."""
+    head = t * 44 - 6
+    spots = [(*_around(head - gap), k) for k, gap in enumerate((0, 14, 28, 47))]
+    bob = lambda k: math.sin(t * 5 - k * 0.9) * 1.2
+    # the glitter he leaves behind
+    for i in range(16):
+        rnd = random.Random(i)
+        age = (t * 0.9 + i / 16) % 1
+        x, y, _ = _around(head - 56 - age * 34)
+        v = 1 - age
+        c.d.point((x + rnd.uniform(-2, 2), y + 3 + rnd.uniform(-4, 4) + age * 4), fill=tuple(int(n * v) for n in rnd.choice(((255, 200, 60), (255, 255, 255), (255, 120, 60)))))
+    c.d.line([(x, y + bob(k)) for x, y, _, k in spots], fill=(150, 105, 40))
+    for x, y, left, k in reversed(spots):
+        img = sleigh(left) if k == 3 else reindeer(int(t * 6 + k) % 2, left=left, **({"nose": (255, 30, 30)} if k == 0 else {}))
+        px, py = round(x - img.width / 2), round(y + bob(k) - img.height / 2)
+        if k == 0:
+            # the nose lights the way
+            nx, ny, glow = px + (0.5 if left else img.width - 1.5), py + 4.5, 0.55 + 0.45 * math.sin(t * 7)
+            for r, red in ((4.5, 45), (3, 95)):
+                c.d.ellipse((nx - r, ny - r, nx + r, ny + r), fill=(int(red * glow), 0, 0))
+        c.picture(img, px, py)
+
+
+def santa(c, t, d, logos):
+    """Christmas Eve: he flies around the screen, and in the middle it says where he is and when he is here."""
+    c.moving = True
+    now, phase, here = d.get("now") or time.time(), d["phase"], d["here"]
+    _snow(c, t, 80, 230)
+    # what is on the ground already
+    for x in range(W):
+        deep = 1.6 + math.sin(x / 9) * 0.9 + math.sin(x / 23 + 2) * 1.1
+        c.d.line((x, H - 1 - max(0, round(deep)), x, H - 1), fill=(200, 215, 235))
+    if here:
+        say, line, color = "Santa is here!", "Shh... back to bed!", AMBER
+        note = ("LOOK UP!", AMBER if blink(t, 0.8) else FAINT)
+    else:
+        say = "Getting ready" if phase == "ready" else "Merry Christmas!" if phase == "done" else f"On to {d['to']['city']}" if phase == "flying" else f"Now in {d['at']['city']}"
+        late = time.localtime(now).tm_hour >= 20 or time.localtime(now).tm_hour < 5
+        line, color = (f"He was here at {clock(d['comes'])}", GREEN) if d["been"] else (f"Leaves in {span(d['leaves'] - now)}", AMBER) if phase == "ready" \
+            else ("Time for bed!", GREEN) if late and t % 8 > 5 else (f"Here in {span(d['comes'] - now)}", AMBER)
+        notes = ["Packing the sleigh"] if phase == "ready" else [f"{d['gifts']:,} gifts", *([f"{d['miles']:,.0f} mi from here"] if phase in ("there", "flying") else [])]
+        note = (notes[int(t / 5) % len(notes)], SOFT)
+    for y, (text, name, ink) in zip((28, 38, 47), ((say, _big(say, W - 8, SEMI, SMALL), WHITE), (line, _big(line, W - 6, SMALL, SMALL_LIGHT), color), (note[0], SMALL_LIGHT, note[1]))):
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            c.text(W // 2 + dx, y + dy, text, name, (0, 0, 0), "c", room=W - 4)      # no snow right at the letters
+        c.text(W // 2, y, text, name, ink, "c", room=W - 4)
+    c.text(W - 1, 9, clock(now)[:-3], SMALL, WHITE, "r")       # here and not in draw(), so that he flies in front of it
+    _team(c, t)
+
+
 SKYLINE = {"sunny": "sun", "clear-night": "moon", "partlycloudy": "part", "cloudy": "cloud", "fog": "cloud", "rainy": "rain", "pouring": "rain",
            "lightning": "bolt", "lightning-rainy": "bolt", "snowy": "snow", "snowy-rainy": "snow", "hail": "snow", "windy": "cloud", "windy-variant": "cloud"}
 SKY_WORDS = {"partlycloudy": "Partly cloudy", "clear-night": "Clear", "lightning-rainy": "Thunderstorms", "snowy-rainy": "Sleet", "windy-variant": "Windy"}
@@ -526,14 +609,14 @@ def setup(c, t, d, logos):
         c.text(68, y, line, name, color, room=60)
 
 
-ALL = {f.__name__: f for f in (overhead, new_plane, friend_overhead, rare, tracked, pickup, started, playing, board, arrived, airport, doorbell, home, setup)}
+ALL = {f.__name__: f for f in (overhead, new_plane, friend_overhead, rare, tracked, pickup, started, playing, board, arrived, airport, doorbell, santa, home, setup)}
 
 
 def draw(name, c, t, d, logos):
-    """The screen, with the time in its upper right corner. Only the clock has its own, and the Wi-Fi code no room for one."""
+    """The screen, with the time in its upper right corner. The clock and Santa have their own, and the Wi-Fi code no room for one."""
     if name in ALL:
         ALL[name](c, t, d, logos)
-    if name in ("home", "setup"):
+    if name in ("home", "santa", "setup"):
         return
     text, x, y = clock(d.get("now") or time.time())[:-3], W - 1 - c.inset, 9 + c.inset
     c.d.rectangle((x - width(text, SMALL) - 2, y - 8, x, y), fill=c.corner)

@@ -41,6 +41,7 @@ In turn, in the order you drag them into, each for as long as you like:
 | Now playing | Plex with Tautulli |
 | Arrivals at home: new and coming shows and movies | Sonarr, Radarr |
 | Clock and weather | Home Assistant, for the weather |
+| Santa, on Christmas Eve: where he is and when he is at your house | nothing |
 
 And news that jumps the line: a plane comes over, a rare or military plane, somebody you know flies by, somebody pressed play,
 something new at home, the doorbell. After it the wall goes back to the screen it interrupted, for the time it had left.

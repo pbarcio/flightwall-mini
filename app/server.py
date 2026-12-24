@@ -13,7 +13,7 @@ from dataclasses import replace
 from aiohttp import WSMsgType, web
 from PIL import Image
 
-from . import airport, feed, samples, scenes
+from . import airport, feed, samples, santa, scenes
 from .draw import H, W, Canvas, rgb565
 from .logos import Logos
 from .sources import Sources, State, Store
@@ -75,6 +75,9 @@ class Wall:
             return []
         one = lambda id, data, seconds=stay: Screen(key, id, data, seconds)
         person = lambda p: f"{p['who']} {p['number']} {p['day']}"
+        if key == "santa":
+            d = self.santa()
+            return [one("", d)] if d else []
         if key == "overhead":
             return [one(p["hex"], p) for p in s.planes[:6]]
         if key == "playing":
@@ -151,6 +154,9 @@ class Wall:
         if s and s.kind == "live":
             s.until = min(s.until, time.time() + self.settings["stay"]) if self.valid(s) else 0
 
+    def santa(self):
+        return santa.where(self.cfg["lat"], self.cfg["lon"], time.time())
+
     def weather(self):
         """The last weather we heard, as long as it still says something about now."""
         w = self.state.weather
@@ -162,6 +168,8 @@ class Wall:
             return next((p for p in self.state.planes if p["hex"] == s.id), s.data)
         if s.key == "airport":
             return {**s.data, "code": self.src.airport.here["code"], "rows": self.state.airport.get(s.id, [])}
+        if s.key == "santa":
+            return self.santa() or s.data
         if s.kind == "live" and s.key != "blank":
             return next((x.data for x in self.screens(s.key) if x.id == s.id), s.data)
         return s.data
@@ -188,6 +196,9 @@ class Wall:
 
     async def step(self):
         now, on = time.time(), self.now
+        d = self.settings["show"]["santa"] and self.santa()
+        if d and d["here"] and self.src.once(("santa", "here"), 48):
+            self.state.alert("santa", d, 25)
         news = self.news(now)
         jump = on and now < on.until and (on.kind == "live" and (news or self.queue) or news and news[0] == "doorbell" and on.key != "doorbell")
         if not on or now >= on.until or jump:
@@ -257,11 +268,19 @@ class Wall:
         flights = [{"who": f["who"], "flight": f["flight"], "date": f["date"], "way": f"{f['from']['code']} to {f['to']['code']}"} for f in d["flights"] if f["date"] >= today]
         return {"at": os.path.getmtime(os.path.join(DATA, "flighty.json")), "open": d["open"], "flights": flights}
 
+    def where_santa(self):
+        """For the page, in a few words. Nothing when it isn't Christmas: then the page doesn't mention him."""
+        d = self.santa()
+        if not d:
+            return None
+        on = {"ready": "Getting ready at the North Pole", "done": "Back at the North Pole", "there": f"At {d['at']['city']} now", "flying": f"On his way to {d.get('to', d['at'])['city']}"}[d["phase"]]
+        return on + (f". He was here at {scenes.clock(d['comes'])}" if d["been"] else f". Here around {scenes.clock(d['comes'])}")
+
     def status(self):
         s = self.now or Screen("blank")
         return {"scene": s.key, "kind": s.kind, "held": self.held and self.held.key, "round": self.round(), "light": self.light(), "off": self.off(), "tv": self.state.tv, "health": self.state.health, "settings": self.settings,
                 "flights": self.load(os.path.join(DATA, "flights.json"), []), "flighty": self.flighty(), "stories": self.src.stories.asks, "aeroapi": self.src.airport.asks, "used": self.src.airport.used(),
-                "airport": {k: self.src.airport.here[k] for k in ("code", "name", "city")},
+                "santa": self.where_santa(), "airport": {k: self.src.airport.here[k] for k in ("code", "name", "city")},
                 "walls": [{k: l[k] for k in ("version", "signal", "since")} for l in self.links.values()],
                 "live": {"overhead": len(self.state.planes), "playing": len(self.state.sessions), "board": [sum(c["rank"] == k for c in self.state.cards) for k in (0, 1, 2)], "tracked": len(self.state.people)},
                 "seen": self.src.store.counts(), "people": [{k: p.get(k) for k in ("who", "number", "part", "lands", "status", "day")} for p in self.state.people]}

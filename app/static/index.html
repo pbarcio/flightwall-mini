@@ -223,6 +223,7 @@ const live=k=>st.live[k]||0;
 const apps=()=>st.stories==="off"?"Plex":"Plex or Stories";
 const counts=(...l)=>l.filter(([n])=>n).map(([n,...w])=>w.length>1?many(n,...w):`${n} ${w[0]}`).join(", ");
 const TURNS={
+  santa:["Santa",()=>st.santa||"Back next Christmas"],
   overhead:["Planes overhead",()=>live("overhead")?many(live("overhead"),"plane")+" over the house now":"None right now"],
   airport:["Airport board",()=>`Arrivals and departures at ${st.airport.code}`],
   playing:["Now playing",()=>live("playing")?many(live("playing"),"person","people")+" on "+apps():"Nobody is on "+apps()],
@@ -359,6 +360,7 @@ function update(s){
   else $("what").replaceChildren(s.kind==="sample"?"Example: ":"Now: ",el("b",{textContent:LABEL[s.scene]||s.scene}),s.held&&s.kind!=="live"?` · then back to ${LABEL[s.held]}`:!s.walls.length?" · the wall isn't connected":s.tv&&on.dim_for_tv?` · dimmed to ${s.light}%, the TV is on`:"");
   for(const k in {...TURNS,...NEWS}){const p=parts[k],now=s.scene===k&&s.kind!=="sample"&&!s.off;p.note.textContent=s.off&&["overhead","playing"].includes(k)?"Not asked while the wall is off":now?"On the wall now":s.held===k?"Comes back in a moment":p.say();p.note.className=now?"on":"";p.sw.checked=on.show[k];p.row.classList.toggle("off",!on.show[k])}
   if(!dragging&&!ordering&&[...$("turns").children].map(r=>r.dataset.k).join()!==on.order.join())$("turns").append(...on.order.map(k=>parts[k].row));
+  parts.santa.row.hidden=!s.santa;
   parts.round.textContent=`A full round takes about ${s.round<90?Math.round(s.round/5)*5+" seconds":Math.round(s.round/30)/2+" minutes"} right now.`;
   off.checked=on.off; hours.hidden=!on.off; for(const [i,k] of [[offFrom,"off_from"],[offTo,"off_to"]])if(document.activeElement!==i)i.value=on[k];
   offNote.textContent=!on.off?"For the night, or while nobody is home":on.off_from===on.off_to?"Pick two different times":`Every day from ${clock(on.off_from)} to ${clock(on.off_to)}. News and API calls rest too`;

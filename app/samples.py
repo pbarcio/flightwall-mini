@@ -57,6 +57,9 @@ def make(name, titles=(), books=(), code="BOS"):
                                                               row("Baltimore", "WN3599", "5:50P", "DELAYED", gate="GATE 4"), row("Tampa", "MX139", "7:12P", "ON TIME", gate="GATE 5")]})]
     if name == "doorbell":
         return [("doorbell", {})]
+    if name == "santa":
+        base = {"now": now, "leaves": now - 40000, "comes": now + 22800, "been": False, "here": False, "part": 0.5, "gifts": 2481339204, "miles": 6812}
+        return [("santa", {**base, "phase": "there", "at": {"city": "Tokyo"}}), ("santa", {**base, "phase": "there", "at": {"city": "your house"}, "here": True, "gifts": 5120664381})]
     if name == "setup":
         return [("setup", {"wifi": "Wall-Setup", "code": "48213907"})]
     if name == "home":
@@ -64,4 +67,4 @@ def make(name, titles=(), books=(), code="BOS"):
     return []
 
 
-NAMES = ["overhead", "new_plane", "friend_overhead", "tracked", "pickup", "started", "playing", "board", "arrived", "airport", "rare", "doorbell", "home", "setup"]
+NAMES = ["overhead", "new_plane", "friend_overhead", "tracked", "pickup", "started", "playing", "board", "arrived", "airport", "rare", "doorbell", "santa", "home", "setup"]

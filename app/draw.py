@@ -216,6 +216,51 @@ def plane(color=WHITE):
     return sprite(PLANE_ROWS, color)
 
 
+SLEIGH_ROWS = [
+    "...........RR......",
+    "..........RRRR.....",
+    "..BBBB...WRRRRR....",
+    ".BBBBBB..WWWWWW....",
+    ".BGBBBB...FFFE.....",
+    ".BGGBBBB..WFFF.....",
+    ".BBBBBBB.WWWWW.....",
+    "SBBBBBBBRRWWWRRRW..",
+    "SSBBBBBSRRRRRRRRR..",
+    "SSSSSSSSSSSSSSS..SS",
+    ".SSSSSSSSSSSSSSSSS.",
+    ".GGGGGGGGGGGGGGGG..",
+    "..SSSSSSSSSSSSSS...",
+    "...Y........Y.....Y",
+    ".YYYYYYYYYYYYYYYYY.",
+]
+DEER_ROWS = [
+    ".......A.A.A",
+    ".......AAAA.",
+    ".........DD.",
+    "........DEDD",
+    "W.......DDNN",
+    "DDDDDDDDDDNN",
+    ".DDDDDDDD...",
+    ".DDDDDDDD...",
+]
+LEGS = [[".D.D...D.D..", "D..D...D..D."], ["..DD..DD....", "..D.D.D.D..."]]
+PAINT = {"R": (225, 25, 25), "W": (255, 255, 255), "B": (150, 95, 40), "G": (250, 180, 30), "F": (255, 190, 150), "E": (20, 20, 20), "S": (170, 15, 30), "Y": (230, 170, 40), "A": (215, 175, 120), "D": (185, 115, 55)}
+
+
+def _facing(img, left):
+    return img.transpose(Image.FLIP_LEFT_RIGHT) if left else img
+
+
+@lru_cache(maxsize=2)
+def sleigh(left=False):
+    return _facing(sprite(SLEIGH_ROWS, WHITE, PAINT), left)
+
+
+@lru_cache(maxsize=16)
+def reindeer(step=0, nose=(70, 45, 30), left=False):
+    return _facing(sprite(DEER_ROWS + LEGS[step], WHITE, {**PAINT, "N": nose}), left)
+
+
 HOUSE_ROWS = [
     ".....#.....",
     "....###....",

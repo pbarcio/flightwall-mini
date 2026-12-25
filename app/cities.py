@@ -570,13 +570,9 @@ def own_house(path, changed, sea):
             houses = [(i.convert("RGBA").resize((W, H), Image.Resampling.NEAREST), (i.info.get("duration") or 500) / 1000) for i in ImageSequence.Iterator(f)]
     except (OSError, ValueError, SyntaxError):
         return []                              # it can't be read: he comes to our house
-    out = []
-    for house, seconds in houses:
-        pen = Pen()
-        pen.r(SNOW, 0, G + 1, W, H)
-        pen.windows(0, G + 2, W, H, tuple(min(255, v + 45) for v in SNOW), 5, 2, 0.35)
-        if sea:
-            _shore(pen)
-        pen.img.alpha_composite(house)
-        out.append((pen.img, seconds))
-    return out
+    pen = Pen()
+    pen.r(SNOW, 0, G + 1, W, H)
+    pen.windows(0, G + 2, W, H, tuple(min(255, v + 45) for v in SNOW), 5, 2, 0.35)
+    if sea:
+        _shore(pen)
+    return [(Image.alpha_composite(pen.img, house), seconds) for house, seconds in houses]

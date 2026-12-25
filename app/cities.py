@@ -183,26 +183,22 @@ def _(p):                                                 # Christmas Island: a 
 @city(GREEN, "Chatham Islands")
 def _(p):                                                 # the trees lean with the wind, and an albatross is out
     p.p(ROCK, 0, G, 0, 34, 24, 32, 38, 46, 44, G); p.l(GREEN, 0, 33, 24, 31, w=2); p.l(WOOD, 84, G, 86, 44, w=2); p.e(PINE, 82, 36, 114, 46); p.l(WOOD, 58, G, 59, 50); p.e(PINE, 56, 46, 74, 53)
-    p.p(WHITE, 34, 17, 48, 19, 56, 23, 66, 18, 82, 16, 68, 22, 60, 26, 53, 26, 46, 22); p.e(WHITE, 52, 22, 64, 27); p.l((70, 72, 85), 34, 17, 42, 18); p.l((70, 72, 85), 82, 16, 74, 18); p.r(ORANGE, 65, 24, 67, 25); p.o(NIGHT, 62, 24)
 @city(SEA, "Auckland")
-def _(p): p.town(8, 96, 8, 22); p.r(GREY, 58, 26, 60, G); p.p(STEEL, 54, 28, 64, 28, 62, 34, 56, 34); p.r(LIT, 55, 30, 63, 30); p.l(WHITE, 59, 13, 59, 26); p.ship(108)
+def _(p): p.town(8, 96, 8, 22); p.r(GREY, 58, 26, 60, G); p.p(STEEL, 54, 28, 64, 28, 62, 34, 56, 34); p.r(LIT, 55, 30, 63, 30); p.l(WHITE, 59, 13, 59, 26)
 @city(GREEN, "Wellington")
 def _(p):                                                 # the Beehive and the cable car
     p.e(PINE, -20, 30, 70, 90); p.e((25, 80, 50), 60, 36, 150, 90)
     for i, w in enumerate((23, 22, 21, 19, 16, 11)): p.r(STONE if i % 2 else GREY, 70 - w, 53 - i * 6, 70 + w, G - i * 6); p.windows(72 - w, 55 - i * 6, 68 + w, 55 - i * 6, some=0.9)
-    p.half(GREY, 70, 23, 8, 4); p.l(WHITE, 70, 13, 70, 19); p.r(BLUE, 71, 13, 75, 15); p.l(GREY, 0, 52, 40, 36); p.p(RED, 12, 41, 26, 36, 26, 41, 12, 46); p.o(LIT, 14, 42, 17, 41, 20, 40, 23, 39)
+    p.half(GREY, 70, 23, 8, 4); p.l(WHITE, 70, 13, 70, 19); p.l(GREY, 0, 52, 40, 36)
 @city(GREEN, "Christchurch")
 def _(p): p.peak(24, 60, 30); p.peak(106, 56, 26); p.p(STONE, 44, G, 64, 20, 84, G); p.p(BLUE, 54, 46, 64, 28, 74, 46); p.p(RED, 58, 46, 64, 36, 70, 46); p.r(LIT, 61, 50, 67, G); p.l(WHITE, 64, 13, 64, 20); p.l(WHITE, 62, 15, 66, 15)
 @city(SEA, "Tonga")
-def _(p):                                                 # a humpback dives
-    p.palm(14, 28, 4); p.palm(116, 30, -5); c = (85, 110, 145); p.p(c, 59, G, 62, 47, 65, 40, 68, 47, 71, G)
-    [p.p(c, 65, 44, 65 - s * 8, 38, 65 - s * 18, 35, 65 - s * 30, 37, 65 - s * 25, 29, 65 - s * 13, 27, 65 - s * 4, 32, 65, 37) or p.l((130, 155, 185), 65 - s * 24, 30, 65 - s * 13, 28, 65 - s * 5, 33) for s in (-1, 1)]
-    [p.a(WHITE, x, 53, x + 9, 63) for x in (49, 72)]; p.o(WHITE, 46, 54, 53, 50, 77, 50, 84, 54, 57, 53, 74, 53)
+def _(p): p.palm(14, 28, 4); p.palm(116, 30, -5)
 @city(SAND, "Suva")
 def _(p):                                                 # a bure with its high roof
     p.palm(20, 32, -4); p.palm(112, 30, 4); p.r(WOOD, 46, 46, 82, G); p.p(SAND, 38, 47, 90, 47, 78, 20, 50, 20); [p.l((145, 110, 55), 50 - k * 2, 24 + k * 5, 78 + k * 2, 24 + k * 5) for k in range(5)]; p.l(WOOD, 44, 19, 84, 19, w=2); p.r(LIT, 60, 49, 68, G); [p.r(LIT, x, 50, x + 4, 53) for x in (50, 74)]; p.o(WHITE, 44, 18, 84, 18)
 @city(SEA, "Majuro")
-def _(p): p.palm(100, 30, 6); p.palm(114, 24, -3); p.e(SAND, 88, 55, 130, 66); p.p(WOOD, 34, 53, 66, 53, 60, 57, 40, 57); p.l(WOOD, 50, 53, 50, 18); p.p(ORANGE, 50, 18, 74, 50, 50, 50); p.l(WOOD, 26, 57, 44, 57)
+def _(p): p.palm(100, 30, 6); p.palm(114, 24, -3); p.e(SAND, 88, 55, 130, 66)
 @city(SEA, "Sydney")
 def _(p):
     p.a(STEEL, 62, 24, 136, 90, w=2); p.r(STEEL, 62, 46, 127, 47); p.r(STONE, 62, 38, 67, G)
@@ -210,9 +206,9 @@ def _(p):
     p.r(STONE, 4, 53, 58, G)
     for x, h in ((8, 14), (18, 20), (30, 26), (44, 18)): p.p(WHITE, x, 53, x + 2, 53 - h // 2, x + 13, 53 - h, x + 12, 53); p.l(GREY, x + 13, 53 - h, x + 9, 53)
 @city(GREY, "Melbourne")
-def _(p): p.town(70, 127, 16, 32); p.r(GOLD, 6, 40, 62, G); p.windows(8, 44, 60, 54, BRICK, 4, 5, 1); p.half(AQUA, 34, 40, 9, 12); p.l(GOLD, 34, 20, 34, 28); p.half(LIT, 34, G, 9, 13); p.half(BRICK, 34, G, 6, 9); [p.o(WHITE, x, 42) for x in (26, 30, 34, 38, 42)]; p.r(GREEN, 72, 48, 108, 57); p.r(LIT, 75, 50, 105, 53); p.r(WHITE, 72, 47, 108, 47); p.l(GREY, 90, 47, 96, 40)
+def _(p): p.town(70, 127, 16, 32); p.r(GOLD, 6, 40, 62, G); p.windows(8, 44, 60, 54, BRICK, 4, 5, 1); p.half(AQUA, 34, 40, 9, 12); p.l(GOLD, 34, 20, 34, 28); p.half(LIT, 34, G, 9, 13); p.half(BRICK, 34, G, 6, 9); [p.o(WHITE, x, 42) for x in (26, 30, 34, 38, 42)]
 @city(SEA, "Hobart")
-def _(p): p.p(ROCK, 0, G, 30, 30, 56, 20, 82, 24, 127, 48, 127, G); p.p(SNOW, 44, 25, 56, 20, 82, 24, 70, 27, 58, 25); p.ship(36); p.ship(66, GOLD, BLUE); p.ship(100, WHITE, GREEN)
+def _(p): p.p(ROCK, 0, G, 30, 30, 56, 20, 82, 24, 127, 48, 127, G); p.p(SNOW, 44, 25, 56, 20, 82, 24, 70, 27, 58, 25)
 @city(SAND, "Noumea")
 def _(p):
     for x, h in ((36, 26), (56, 38), (78, 30)):
@@ -220,9 +216,9 @@ def _(p):
         p.a(SAND, x - 10, G - h, x + 14, G + h, 180, 290, 2)
     p.palm(14, 28, 3); p.palm(114, 32, -5)
 @city(SAND, "Adelaide")
-def _(p): _kangaroo(p, 44, 1); _kangaroo(p, 86, .7); p.l(WOOD, 112, G, 112, 40); p.e(PINE, 102, 30, 124, 42)
-def _kangaroo(p, x, k):
-    c, q = SKIN, lambda *v: [x + n * k if i % 2 == 0 else G - n * k for i, n in enumerate(v)]
+def _(p): p.l(WOOD, 112, G, 112, 40); p.e(PINE, 102, 30, 124, 42)
+def _kangaroo(p, x, k, y=G):
+    c, q = SKIN, lambda *v: [x + n * k if i % 2 == 0 else y - n * k for i, n in enumerate(v)]
     p.p(c, *q(-6, 2, 6, 6, 10, 18, 7, 26, 2, 24, -6, 12)); p.p(c, *q(5, 24, 12, 34, 9, 24)); p.p(c, *q(8, 30, 18, 33, 17, 37, 10, 38)); p.l(c, *q(10, 38, 9, 44), w=2); p.l(c, *q(-5, 8, -16, 3, -24, 2), w=3); p.l(c, *q(-2, 4, 10, 0), w=3); p.l(c, *q(8, 22, 14, 18), w=2)
 @city(SEA, "Brisbane")
 def _(p):
@@ -235,8 +231,8 @@ def _(p):
     p.palm(14, 30, 3); p.palm(112, 34, -5)
 @city(SAND, "Darwin")
 def _(p):                                                 # a crocodile in front of the sun
-    p.e(ORANGE, 40, 20, 68, 48); p.p(GREEN, 14, G, 22, 52, 44, 48, 78, 48, 92, 50, 116, 54, 120, 57, 100, G, 80, G); p.p(GREEN, 82, 50, 92, 46, 118, 42, 122, 44, 120, 47, 92, 53); p.e(GREEN, 83, 43, 90, 50); p.r(LIT, 86, 45, 87, 46); p.o(NIGHT, 87, 46); p.e(GREEN, 116, 40, 121, 44)
-    p.o(WHITE, *[v for x in range(96, 120, 3) for v in (x, 53 - (x - 92) // 5)]); p.o(WHITE, *[v for x in range(97, 117, 3) for v in (x, 51 + (x - 92) // 9)]); p.l(GREEN, 14, G, 2, 54, w=2); [p.p(PINE, x, 48, x + 2, 45, x + 4, 48) for x in range(24, 80, 6)]; [p.r(PINE, x, 55, x + 6, G) for x in (32, 70)]; p.palm(12, 34, 3)
+    p.e(ORANGE, 40, 20, 68, 48); p.p(GREEN, 14, G, 22, 52, 44, 48, 78, 48, 92, 50, 116, 54, 120, 57, 100, G, 80, G); p.e(GREEN, 83, 43, 90, 50); p.r(LIT, 86, 45, 87, 46); p.o(NIGHT, 87, 46)
+    p.o(WHITE, *[v for x in range(97, 117, 3) for v in (x, 51 + (x - 92) // 9)]); p.l(GREEN, 14, G, 2, 54, w=2); [p.p(PINE, x, 48, x + 2, 45, x + 4, 48) for x in range(24, 80, 6)]; [p.r(PINE, x, 55, x + 6, G) for x in (32, 70)]; p.palm(12, 34, 3)
 
 
 # ---- Asia ----
@@ -263,7 +259,7 @@ def _(p):
 @city(SEA, "Shanghai")
 def _(p): p.town(0, 40, 10, 24); p.town(90, 127, 10, 26); p.p(STEEL, 74, G, 76, 18, 80, 13, 86, 20, 88, G); p.windows(78, 20, 85, 55, some=.5); p.l(PINK, 48, G, 55, 40); p.l(PINK, 62, G, 55, 40); p.r(GREY, 54, 20, 56, G); p.e(PINK, 48, 38, 62, 50); p.e(PINK, 51, 22, 59, 30); p.l(WHITE, 55, 13, 55, 22)
 @city(SEA, "Hong Kong")
-def _(p): p.e(PINE, -10, 26, 137, 90); p.town(0, 127, 12, 30); p.p(STEEL, 84, G, 84, 22, 89, 15, 94, 22, 94, G); p.l(WHITE, 84, 34, 94, 46); p.l(WHITE, 94, 34, 84, 46); p.p(WOOD, 26, 55, 58, 55, 52, 60, 32, 60); [p.p(RED, x, 54, x, 54 - h, x + 9, 58 - h, x + 11, 54) for x, h in ((28, 16), (40, 22))]
+def _(p): p.e(PINE, -10, 26, 137, 90); p.town(0, 127, 12, 30); p.p(STEEL, 84, G, 84, 22, 89, 15, 94, 22, 94, G); p.l(WHITE, 84, 34, 94, 46); p.l(WHITE, 94, 34, 84, 46)
 @city(GREY, "Taipei")
 def _(p):
     p.town(0, 48, 6, 16); p.town(80, 127, 6, 16); p.r(AQUA, 58, 52, 70, G)
@@ -271,9 +267,7 @@ def _(p):
     p.r(AQUA, 61, 14, 67, 17); p.l(WHITE, 64, 12, 64, 14)
 @city(SEA, "Manila")
 def _(p):
-    p.palm(110, 32, -5); p.palm(122, 24, -3); p.p(WOOD, 36, 54, 82, 54, 74, G, 44, G); p.l(WOOD, 58, 54, 58, 14)
-    for i, c in enumerate((RED, GOLD, GREEN, BLUE, PINK)): p.p(c, 58, 14, 58 + i * 5, 50, 63 + i * 5, 50)
-    p.l(WOOD, 26, G, 48, G)
+    p.palm(110, 32, -5); p.palm(122, 24, -3)
 @city(SEA, "Singapore")
 def _(p):
     for x in (52, 76, 100): p.p(STEEL, x, G, x + 3, 28, x + 9, 28, x + 14, G); p.windows(x + 4, 31, x + 9, 54, some=.7)
@@ -302,14 +296,13 @@ def _(p): [p.p(c, 64 - w, G, 64, y, 64 + w, G) for w, y, c in ((40, 40, GREY), (
 @city(SNOW, "Kathmandu", snow=True)
 def _(p):
     p.peak(20, 60, 40); p.peak(108, 64, 44); p.r(WHITE, 34, 53, 94, G); p.half(WHITE, 64, 53, 22, 18); p.r(GOLD, 57, 26, 71, 35); p.o(NIGHT, 60, 30, 61, 30, 67, 30, 68, 30, 64, 32); p.l(RED, 59, 28, 62, 28); p.l(RED, 66, 28, 69, 28); p.p(GOLD, 58, 25, 70, 25, 64, 13)
-    [p.o(c, 64 + s * (4 + i * 5), 17 + i * 4 + 1) for s in (-1, 1) for i, c in enumerate((BLUE, WHITE, RED, GREEN, GOLD, BLUE, WHITE, RED))]
 @city(GREEN, "Kolkata")
 def _(p):
-    p.r(STEEL, 0, 49, 127, 50); [p.p(STEEL, x - 3, G, x - 1, 20, x + 1, 20, x + 3, G) for x in (32, 96)]; p.l(STEEL, 0, 48, 32, 20, 64, 38, 96, 20, 127, 48, w=2); [p.l(STEEL, x, 49, x, 20 + abs(abs(x - 64) - 32) * .55) for x in range(4, 128, 6)]; p.r(GOLD, 52, 45, 76, 48); p.o(NIGHT, 55, 46, 60, 46, 65, 46, 70, 46, 74, 46)
+    p.r(STEEL, 0, 49, 127, 50); [p.p(STEEL, x - 3, G, x - 1, 20, x + 1, 20, x + 3, G) for x in (32, 96)]; p.l(STEEL, 0, 48, 32, 20, 64, 38, 96, 20, 127, 48, w=2); [p.l(STEEL, x, 49, x, 20 + abs(abs(x - 64) - 32) * .55) for x in range(4, 128, 6)]
 @city(GREEN, "Delhi")
-def _(p): p.r(STONE, 42, 22, 86, G); p.r(NIGHT, 55, 36, 73, G); p.half(NIGHT, 64, 37, 9); p.r(SAND, 40, 26, 88, 27); p.r(STONE, 48, 17, 80, 21); p.r(SAND, 54, 14, 74, 16); p.r(BRICK, 46, 32, 51, 52); p.r(BRICK, 77, 32, 82, 52); p.e(PINE, 4, 42, 26, 56); p.e(PINE, 102, 42, 124, 56); p.o(ORANGE, 64, 55, 64, 56, 63, 57, 65, 57)
+def _(p): p.r(STONE, 42, 22, 86, G); p.r(NIGHT, 55, 36, 73, G); p.half(NIGHT, 64, 37, 9); p.r(SAND, 40, 26, 88, 27); p.r(STONE, 48, 17, 80, 21); p.r(SAND, 54, 14, 74, 16); p.r(BRICK, 46, 32, 51, 52); p.r(BRICK, 77, 32, 82, 52); p.e(PINE, 4, 42, 26, 56); p.e(PINE, 102, 42, 124, 56)
 @city(SEA, "Mumbai")
-def _(p): p.r(STONE, 36, 30, 92, G); [p.r(STONE, x, 22, x + 5, 30) or p.half(STONE, x + 2.5, 22, 3) for x in (44, 79)]; p.r(STONE, 50, 24, 78, 30); p.half(SAND, 64, 25, 8, 5); p.r(NIGHT, 56, 42, 72, G); p.half(NIGHT, 64, 42, 8, 8); [p.r(NIGHT, x, 46, x + 6, G) or p.half(NIGHT, x + 3, 46, 3) for x in (42, 80)]; p.ship(16, ORANGE); p.ship(112, WHITE, BLUE)
+def _(p): p.r(STONE, 36, 30, 92, G); [p.r(STONE, x, 22, x + 5, 30) or p.half(STONE, x + 2.5, 22, 3) for x in (44, 79)]; p.r(STONE, 50, 24, 78, 30); p.half(SAND, 64, 25, 8, 5); p.r(NIGHT, 56, 42, 72, G); p.half(NIGHT, 64, 42, 8, 8); [p.r(NIGHT, x, 46, x + 6, G) or p.half(NIGHT, x + 3, 46, 3) for x in (42, 80)]
 @city(GREEN, "Bangalore")
 def _(p): p.r(STONE, 16, 38, 112, G); p.columns(WHITE, 48, 78, 38, G, 7); p.p(STONE, 44, 37, 84, 37, 80, 32, 48, 32); p.r(STONE, 54, 27, 74, 32); p.half(STONE, 64, 27, 9, 10); p.l(GOLD, 64, 13, 64, 17); [p.half(STONE, x, 38, 5) for x in (22, 106)]; p.windows(20, 42, 44, 54, LIT, 4, 6, 1); p.windows(84, 42, 108, 54, LIT, 4, 6, 1)
 @city(SAND, "Karachi")
@@ -358,12 +351,11 @@ def _(p): p.p(ROCK, 10, G, 24, 46, 106, 46, 120, G); p.r(STONE, 32, 42, 96, 46);
 @city(SAND, "Cairo")
 def _(p):
     for x, w, h in ((84, 46, 27), (48, 66, 42), (16, 34, 20)): p.p(SAND, x - w / 2, G, x, G - h, x + w / 2, G); p.p((120, 90, 45), x, G - h, x + w / 2, G, x + w / 8, G)
-    c = (205, 135, 65); p.e(c, 102, 43, 117, 51); p.e(c, 105, 37, 114, 48); p.l(c, 116, 48, 120, 44, 121, 37, w=3); p.r(c, 120, 34, 126, 37); p.o(NIGHT, 123, 35); p.o(c, 120, 33); [p.r(c, x, 49, x + 1, G) for x in (103, 107, 112, 116)]; p.l(c, 102, 45, 100, 51); p.p(RED, 106, 39, 113, 39, 115, 45, 104, 45); p.l(GOLD, 104, 45, 115, 45)
 @city(SAND, "Bethlehem")
 def _(p): p.p(GOLD, 64, 12, 66, 20, 74, 22, 66, 24, 64, 36, 62, 24, 54, 22, 62, 20); p.p((90, 70, 20), 63, 36, 65, 36, 70, 50, 58, 50); p.p(WOOD, 44, 50, 64, 41, 84, 50, 84, 53, 64, 44, 44, 53); p.l(WOOD, 48, 50, 48, G, w=2); p.l(WOOD, 80, 50, 80, G, w=2); p.r(LIT, 58, 54, 70, G); p.r(WOOD, 59, 56, 69, G); p.r(STONE, 4, 44, 22, G); p.half(STONE, 13, 44, 7); p.r(STONE, 104, 42, 124, G); p.o(LIT, 9, 50, 16, 50, 109, 48, 118, 48, 113, 52); p.palm(32, 22, 2); p.palm(96, 20, -2)
 def _penguin(p, x, y): c = (28, 32, 46); p.e(c, x - 5, y - 15, x + 4, y); p.e(WHITE, x - 2, y - 12, x + 4, y - 1); p.e(c, x - 3, y - 21, x + 4, y - 13); p.o(WHITE, x + 2, y - 18, x + 1, y - 14, x + 2, y - 14, x + 3, y - 14); p.r(ORANGE, x + 5, y - 17, x + 6, y - 17); p.r(ORANGE, x - 2, y, x - 1, y); p.r(ORANGE, x + 2, y, x + 3, y)
 @city(SEA, "Cape Town")
-def _(p): p.p(ROCK, 0, G, 14, 26, 86, 24, 100, 40, 108, 32, 127, G); p.p((60, 90, 60), 0, G, 8, 44, 100, 46, 127, G); p.l(WHITE, 14, 25, 86, 23, w=2); p.town(24, 90, 3, 9); p.e(STONE, 92, 48, 132, 72); _penguin(p, 104, 51); _penguin(p, 117, 49)
+def _(p): p.p(ROCK, 0, G, 14, 26, 86, 24, 100, 40, 108, 32, 127, G); p.p((60, 90, 60), 0, G, 8, 44, 100, 46, 127, G); p.l(WHITE, 14, 25, 86, 23, w=2); p.town(24, 90, 3, 9); p.e(STONE, 92, 48, 132, 72)
 @city(GREEN, "Johannesburg")
 def _(p): p.town(66, 127, 8, 22); p.r(GREY, 98, 22, 101, G); p.r(STEEL, 95, 20, 104, 26); p.l(RED, 99, 12, 99, 20); _elephant(p, 34)
 def _elephant(p, x): c = (120, 115, 125); p.e(c, x - 20, 32, x + 12, 52); [p.r(c, x + dx, 46, x + dx + 4, G) for dx in (-18, -11, 0, 7)]; p.e(c, x + 6, 28, x + 22, 44); p.l(c, x + 20, 38, x + 24, 48, x + 23, 55, w=3); p.e((90, 86, 98), x + 3, 29, x + 13, 43); p.l(WHITE, x + 19, 43, x + 27, 45); p.o(NIGHT, x + 17, 34); p.l(c, x - 20, 40, x - 23, 49)
@@ -392,28 +384,27 @@ def _(p): p.town(0, 36, 8, 24); p.town(96, 127, 8, 20); p.r(GREY, 0, 49, 127, 50
 @city(SAND, "Dakar")
 def _(p): p.r(WOOD, 54, 34, 70, G); p.p(WOOD, 50, G, 54, 50, 70, 50, 74, G); [p.l(WOOD, 62, 36, x, y, w=3) or p.e(PINE, x - 8, y - 5, x + 8, y + 3) for x, y in ((36, 26), (50, 18), (74, 18), (90, 26))]; p.hut(108); p.hut(18)
 @city(SEA, "Lisbon")
-def _(p): p.p((90, 70, 60), 0, 48, 127, 30, 127, G, 0, G); [p.r(c, x, y, x + 9, G) or p.p(BRICK, x - 1, y, x + 10, y, x + 4.5, y - 5) or p.windows(x + 2, y + 3, x + 7, G - 8, LIT, 4, 5, 1) for x, y, c in ((74, 28, WHITE), (86, 25, PINK), (98, 22, GOLD), (110, 19, WHITE))]; p.r(GOLD, 22, 40, 60, 55); p.r(WHITE, 22, 38, 60, 40); [p.r(LIT, x, 43, x + 5, 48) for x in (25, 33, 41, 49)]; p.o(RED, 21, 52); p.e(DARK, 28, 53, 34, 59); p.e(DARK, 48, 53, 54, 59); p.l(GREY, 41, 38, 48, 28); p.l(GREY, 0, 30, 74, 26); p.r(WHITE, 22, 50, 60, 51)
+def _(p): p.p((90, 70, 60), 0, 48, 127, 30, 127, G, 0, G); [p.r(c, x, y, x + 9, G) or p.p(BRICK, x - 1, y, x + 10, y, x + 4.5, y - 5) or p.windows(x + 2, y + 3, x + 7, G - 8, LIT, 4, 5, 1) for x, y, c in ((74, 28, WHITE), (86, 25, PINK), (98, 22, GOLD), (110, 19, WHITE))]; p.l(GREY, 0, 30, 74, 26)
 @city(SEA, "London", snow=True)
 def _(p):
     p.r(STONE, 18, 24, 30, G); p.r(STONE, 16, 22, 32, 24); p.p((60, 90, 70), 17, 21, 31, 21, 24, 11); p.e(WHITE, 19, 26, 29, 36); p.l(NIGHT, 24, 31, 24, 27); p.l(NIGHT, 24, 31, 27, 31); p.windows(20, 40, 28, 55, LIT, 4, 4, 1); p.r(STONE, 31, 44, 52, G); p.windows(34, 47, 50, 54, LIT, 3, 4, .9)
     for x in (70, 98): p.r(GREY, x, 26, x + 9, G); p.p(STEEL, x - 1, 26, x + 10, 26, x + 4.5, 16); p.windows(x + 2, 30, x + 8, 44, LIT, 3, 5, 1)
-    p.r(BLUE, 56, 49, 127, 51); p.r(BLUE, 80, 32, 98, 34); p.l(BLUE, 56, 48, 70, 30, w=1); p.l(BLUE, 107, 30, 124, 48); p.r(RED, 82, 44, 94, 48); p.o(LIT, 84, 45, 87, 45, 90, 45)
+    p.r(BLUE, 56, 49, 127, 51); p.r(BLUE, 80, 32, 98, 34); p.l(BLUE, 56, 48, 70, 30, w=1); p.l(BLUE, 107, 30, 124, 48)
 @city(SEA, "Dublin")
 def _(p):                                                 # the bridge that is a harp, and a pub
     p.town(34, 127, 6, 14, (75, 55, 55)); p.r(WHITE, 30, 50, 112, 51); p.a(WHITE, 84, 12, 150, 88, 180, 262, 2); [p.l(WHITE, 85 + k * 3, 44 - k * 5, 80 - k * 9, 50) for k in range(6)]
     p.r((20, 100, 55), 3, 38, 31, G); p.p(DARK, 1, 38, 33, 38, 29, 31, 5, 31); p.r(BRICK, 24, 26, 28, 33); p.l(GOLD, 3, 45, 31, 45); [p.r(LIT, x, 48, x + 6, 55) or p.l((20, 100, 55), x + 3, 48, x + 3, 55) for x in (5, 23)]; p.r(RED, 14, 47, 20, G); p.o(GOLD, 19, 53)
     p.r(LEAF, 15, 39, 16, 40); p.r(LEAF, 18, 39, 19, 40); p.r(LEAF, 16, 41, 18, 42); p.o(LEAF, 17, 40, 17, 43)
 @city(GREEN, "Edinburgh", snow=True)
-def _(p): p.p(ROCK, 14, G, 28, 40, 40, 36, 96, 36, 106, 44, 116, G); p.r(STONE, 38, 28, 98, 37); p.r(STONE, 42, 20, 54, 30); p.r(STONE, 62, 23, 78, 30); p.r(STONE, 86, 18, 96, 30); [p.o(STONE, x, y) for x0, x1, y in ((42, 54, 19), (62, 78, 22), (86, 96, 17)) for x in range(x0, x1 + 1, 2)]; p.windows(42, 32, 94, 34, LIT, 4, 3, .8); p.l(WHITE, 88, 11, 88, 17); p.r(BLUE, 89, 11, 97, 16); p.l(WHITE, 89, 11, 97, 16); p.l(WHITE, 89, 16, 97, 11)
+def _(p): p.p(ROCK, 14, G, 28, 40, 40, 36, 96, 36, 106, 44, 116, G); p.r(STONE, 38, 28, 98, 37); p.r(STONE, 42, 20, 54, 30); p.r(STONE, 62, 23, 78, 30); p.r(STONE, 86, 18, 96, 30); [p.o(STONE, x, y) for x0, x1, y in ((42, 54, 19), (62, 78, 22), (86, 96, 17)) for x in range(x0, x1 + 1, 2)]; p.windows(42, 32, 94, 34, LIT, 4, 3, .8)
 @city(SNOW, "Reykjavik", snow=True)
 def _(p): p.light(17); [p.r((205, 205, 212), 64 - w, y, 64 + w, G) or p.l((140, 145, 160), 64 - w, y + 1, 64 - w, G) or p.l((140, 145, 160), 64 + w, y + 1, 64 + w, G) for w, y in ((29, 55), (25, 53), (21, 50), (17, 46), (13, 40), (9, 33), (5, 22))]; p.p((205, 205, 212), 59, 22, 69, 22, 64, 13); p.l((140, 145, 160), 64, 16, 64, 22); p.r(LIT, 62, 48, 66, G); p.o(LIT, 64, 26, 64, 31, 64, 36, 64, 41); [p.r(c, x, 50, x + 9, G) or p.p(DARK, x - 1, 50, x + 10, 50, x + 4.5, 44) or p.o(LIT, x + 3, 54, x + 6, 54) for x, c in ((8, RED), (22, BLUE), (98, GOLD), (112, GREEN))]
 @city(SEA, "the Azores")
 def _(p):                                                 # Pico, and a whale
     p.volcano(44, 116, 42, (50, 115, 65), 3, False, 1.5); [p.l(ROCK, 44 - w, y, 44 + w, y) for y, w in ((16, 3), (17, 3), (18, 4), (19, 5), (20, 5), (21, 3), (22, 1))]; p.e((120, 125, 140), 20, 27, 40, 31); p.e((120, 125, 140), 32, 29, 56, 33)
     c = (85, 110, 145); p.p(c, 80, G, 82, 49, 90, 44, 102, 45, 113, 52, 117, 50, 116, 45, 111, 41, 117, 41, 119, 44, 122, 40, 127, 41, 122, 46, 120, 54, 116, G); p.r((175, 190, 210), 82, 56, 98, G); p.r(NIGHT, 87, 51, 88, 52); p.l(NIGHT, 82, 55, 91, 55)
-    p.l(AQUA, 93, 43, 93, 38); p.l(AQUA, 93, 37, 90, 35, 88, 38); p.l(AQUA, 93, 37, 96, 35, 98, 38)
 @city(SEA, "Cape Verde")
-def _(p): p.volcano(70, 92, 33, (105, 70, 55)); p.e(SAND, 70, 54, 140, 66); p.ship(16, WHITE, BLUE); p.palm(98, 28, -4); p.palm(112, 34, 3); [p.r(c, x, 50, x + 6, 56) for x, c in ((74, PINK), (82, GOLD), (90, AQUA))]
+def _(p): p.volcano(70, 92, 33, (105, 70, 55)); p.e(SAND, 70, 54, 140, 66); p.palm(98, 28, -4); p.palm(112, 34, 3); [p.r(c, x, 50, x + 6, 56) for x, c in ((74, PINK), (82, GOLD), (90, AQUA))]
 
 
 # ---- the Americas ----

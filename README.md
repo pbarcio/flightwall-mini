@@ -57,7 +57,7 @@ is a switch on the page). The wall shows which city he is in, how long until he 
 many gifts he has left behind and how far away he is. On a second screen the earth turns under him, past every stop he has made. When he comes
 into a city, that jumps the line: he flies past the Eiffel Tower, the Colosseum or whatever stands there, and presents come down on parachutes.
 As long as he is there, the city keeps its place in the round.
-There is a picture for each of his more than 100 stops, and for your house too.
+There is a moving picture for each of his more than 100 stops, and for your house too.
 
 ![The earth turns under Santa, then he flies into Paris, Rome and your house](docs/santa-world.gif)
 

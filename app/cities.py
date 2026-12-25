@@ -145,6 +145,14 @@ class Pen:
         self.p(SAND, x - 11, G - 12, x + 11, G - 12, x, G - 22)
         self.r(LIT, x - 2, G - 10, x + 2, G - 7)
 
+    def tall_ship(self, x0, x1, top, sail=(235, 222, 190)):           # an old one with square sails; its deck is at row 48
+        self.p((100, 58, 30), x0, 43, x0 + 7, 43, x0 + 8, 48, x1 - 5, 48, x1 + 1, 45, x1 - 4, G, x0 + 3, G)
+        self.l((150, 95, 45), x0, 43, x0 + 7, 43, x0 + 8, 48, x1 - 5, 48, x1 + 1, 45); self.l(GOLD, x0 + 2, 52, x1 - 2, 52); self.l(WOOD, x1 + 1, 45, x1 + 6, 41)
+        for x in (x0 + (x1 - x0) * 0.33, x0 + (x1 - x0) * 0.72):
+            x = round(x); self.l(WOOD, x, top, x, 48); self.p(RED, x, top - 1, x, top + 1, x - 5, top)
+            for y, w, h in ((top + 3, 4 if x1 - x0 > 35 else 3, 6), (top + 11, 6 if x1 - x0 > 35 else 4, 7)):
+                self.p(sail, x - w, y, x + w, y, x + w + 1, y + h, x - w - 1, y + h); self.l((165, 145, 110), x - w - 1, y + h, x + w + 1, y + h); self.l(WOOD, x - w - 1, y - 1, x + w + 1, y - 1)
+
     def lighthouse(self, x, h, stripes=RED, beam=True):
         for y in range(h):
             w = 3 + y * 3 // h
@@ -453,13 +461,12 @@ def _(p):
     p.town(34, 127, 12, 28); p.block(70, 14, 32, GREY); p.block(73, 8, 24, GREY); p.r(GREY, 75, 19, 78, 24); p.l(WHITE, 77, 12, 77, 19); p.r(STEEL, 100, 28, 109, G); p.windows(102, 30, 108, 55, some=.7); p.p(WHITE, 100, 28, 109, 28, 105, 14); p.l(STEEL, 102, 25, 107, 25); p.l(STEEL, 103, 21, 106, 21)
     c = (80, 175, 140); e = (50, 125, 98); p.r(STONE, 10, 50, 26, G); p.p(c, 13, 50, 15, 32, 21, 32, 23, 50); p.e(c, 15, 25, 21, 32); p.l(c, 15, 34, 10, 20, w=2); p.p(GOLD, 8, 20, 12, 20, 11, 14, 9, 15); [p.l(c, 18, 27, x, 22) for x in (14, 16, 18, 20, 22)]; p.l(e, 15, 36, 14, 49); p.l(e, 18, 38, 17, 49); p.l(e, 21, 42, 21, 49); p.o(e, 17, 28, 19, 28, 18, 30); p.r(c, 20, 38, 24, 43); p.l(e, 20, 38, 20, 43)
 @city(SEA, "Boston", snow=True)
-def _(p):                                                 # the big red sign by the ballpark, on its brick house, and the Zakim bridge in its blue light
-    p.town(100, 127, 10, 22); p.r(BRICK, 0, 40, 31, G); p.r((120, 45, 28), 0, 40, 31, 41); p.l(SNOW, 0, 39, 31, 39); [p.r(LIT, x, y, x + 2, y + 3) for x in (2, 8, 14, 20, 26) for y in (44, 51)]
-    [p.l(GREY, x, 34, x, 38) for x in (8, 15, 22)]; p.r(WHITE, 5, 15, 25, 35); p.p((240, 30, 35), 15, 18, 23, 32, 7, 32); p.p((165, 15, 25), 15, 18, 15, 27, 7, 32); p.p((255, 105, 60), 15, 27, 23, 32, 7, 32)
-    for x in (56, 94):
-        [p.l((70, 115, 235), x, 15 + (6 - i) * 3, x + s * i * 3, 49) for i in range(1, 7) for s in (-1, 1)]
-        [p.l(WHITE, x, 33, x + s * 5, 49, x + s * 4, G, w=2) for s in (-1, 1)]; p.r(WHITE, x - 1, 17, x + 1, 34); p.p(WHITE, x - 1, 17, x + 1, 17, x, 13)
-    p.r(GREY, 30, 49, 127, 51)
+def _(p):                                                 # the big red sign by the ballpark, the Zakim bridge, and the ships of the Tea Party (the people on them: _tea_party)
+    p.r(BRICK, 0, 40, 27, G); p.r((120, 45, 28), 0, 40, 27, 41); p.l(SNOW, 0, 39, 27, 39); [p.r(LIT, x, y, x + 2, y + 3) for x in (2, 9, 16, 23) for y in (44, 51)]
+    [p.l(GREY, x, 34, x, 38) for x in (6, 13, 20)]; p.r(WHITE, 3, 15, 23, 35); p.p((240, 30, 35), 13, 18, 21, 32, 5, 32); p.p((165, 15, 25), 13, 18, 13, 27, 5, 32); p.p((255, 105, 60), 13, 27, 21, 32, 5, 32)
+    [p.l((55, 90, 190), 84, 16 + (6 - i) * 3, 84 + s * i * 4, 49) for i in range(1, 7) for s in (-1, 1)]; p.r(GREY, 28, 49, 127, 51)
+    [p.l(WHITE, 84, 33, 84 + s * 5, 49, 84 + s * 4, G, w=2) for s in (-1, 1)]; p.r(WHITE, 83, 17, 85, 34); p.p(WHITE, 83, 17, 85, 17, 84, 13)
+    p.tall_ship(33, 74, 15); p.tall_ship(92, 123, 19)
 @city(GREEN, "Washington", snow=True)
 def _(p): p.p(WHITE, 107, G, 109, 18, 111, 13, 113, 18, 115, G); p.l(GREY, 112, 18, 114, G); p.r(WHITE, 10, 44, 92, G); p.windows(14, 48, 36, 54, LIT, 4, 5, 1); p.windows(66, 48, 88, 54, LIT, 4, 5, 1); p.columns(GREY, 42, 59, 46, G, 5); p.r(WHITE, 40, 38, 62, 44); p.r(WHITE, 43, 31, 59, 38); p.columns(GREY, 44, 57, 33, 37, 5); p.half(WHITE, 51, 31, 9, 12); p.r(WHITE, 50, 16, 52, 20); p.o(GOLD, 51, 14, 51, 15)
 @city(GREEN, "Atlanta")
@@ -541,6 +548,39 @@ def _house(p):
 def _(p): _house(p); _snowman(p, 112)
 @city(SNOW, "your house by the sea", snow=True)           # its light turns, see _santa_city
 def _(p): p.img.alpha_composite(_moved(_house, 0, -12)); _snowman(p, 96); p.p(ROCK, 104, G, 108, 53, 113, 51, 122, 52, 127, 55, 127, G); p.lighthouse(LAMP[0], 36, beam=False); p.o(SNOW, 107, 53, 108, 53, 123, 52, 124, 53, 126, 54)
+
+
+# ---- what moves in a city, besides the snow ----
+
+def _chest(d, x, y, low=3):                               # of tea
+    d.rectangle((x - 2, y - 2, x + 2, y - 2 + low), fill=(205, 145, 70)); d.line((x - 2, y - 2, x + 2, y - 2), fill=(240, 190, 110)); d.point((x, y), fill=(90, 50, 20))
+
+
+def _tea_party(d, t):
+    """Boston, December 1773: three men on one ship and two on the other, and chest after chest goes over the side."""
+    for x0, x1 in ((36, 78), (94, 126)):                  # tea in the water
+        for x in range(x0, x1):
+            if (x * 7 + int(t * 2)) % 5 < 2: d.point((x, 60 + x % 3), fill=(125, 80, 30))
+    for i, x in enumerate((38, 57, 77, 97, 122)):
+        _chest(d, x, 60 + round(math.sin(t * 2 + i * 2) * 0.8), 2)
+    for i, (x, coat) in enumerate(((47, (60, 100, 200)), (57, (200, 50, 50)), (67, (60, 150, 90)), (104, (200, 50, 50)), (115, (60, 100, 200)))):
+        way, at = 1 if i % 2 else -1, (t / 2.6 + i * 0.37) % 1
+        up = at < 0.35 or at > 0.8
+        d.rectangle((x - 1, 42, x + 1, 45), fill=coat); d.line((x - 1, 46, x - 1, 47), fill=WHITE); d.line((x + 1, 46, x + 1, 47), fill=WHITE)
+        d.rectangle((x - 1, 40, x + 1, 41), fill=(235, 180, 130)); d.line((x - 2, 39, x + 2, 39), fill=(70, 55, 50)); d.point((x, 38), fill=(70, 55, 50))
+        for s in (-1, 1):                                 # his arms: up with the chest, out when he has let go
+            d.line((x + s * 2, 42, x + s * 2, 38) if up else (x + s * 2, 43, x + s * 3, 43), fill=coat)
+        if up:
+            _chest(d, x, 36)
+        elif at < 0.62:
+            k = (at - 0.35) / 0.27; cx, cy = round(x + way * k * 6), round(36 - 12 * k + 35 * k * k)
+            _chest(d, cx, cy); [d.point((cx - way * n, cy - 2 - n * 2), fill=(130, 170, 60)) for n in (1, 2)]
+        else:
+            k = (at - 0.62) / 0.18
+            for n in (-3, -2, 2, 3): d.point((x + way * 6 + round(n * (1 + k)), 58 - round(6 * k * (1 - k) * (5 - abs(n)))), fill=(200, 225, 255))
+
+
+MOVES = {"Boston": _tea_party}
 
 
 @lru_cache(maxsize=4)

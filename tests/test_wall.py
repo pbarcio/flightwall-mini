@@ -384,6 +384,12 @@ class InTurn(unittest.TestCase):
         self.assertIsNone(cities.picture("Nowhere")); self.assertNotEqual(cities.picture(santa.HOME)[0].tobytes(), cities.picture(santa.HOME + " by the sea")[0].tobytes())
         for city in cities.CITIES:
             for t in (0, 2, 5, 7, 11.9, 40): scenes.draw("santa", Canvas(), t, {"now": 1.0, "at": {"city": city}, "view": "city", "lighthouse": city == santa.HOME}, None)
+        # people and things that move, all the time, below the line with the name and the time
+        for city, move in cities.MOVES.items():
+            self.assertIn(city, cities.CITIES); seen = set()
+            for i in range(-12, 160):
+                c = Canvas(); move(c.d, i / 12); seen.add(c.img.tobytes()); self.assertIsNone(c.img.crop((0, 0, W, 13)).getbbox())
+            self.assertGreater(len(seen), 60)
 
     def test_lights_or_sparkles_behind_santa(self):
         from app import santa

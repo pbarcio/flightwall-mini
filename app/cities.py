@@ -453,8 +453,9 @@ def _(p):
     p.town(34, 127, 12, 28); p.block(70, 14, 32, GREY); p.block(73, 8, 24, GREY); p.r(GREY, 75, 19, 78, 24); p.l(WHITE, 77, 12, 77, 19); p.r(STEEL, 100, 28, 109, G); p.windows(102, 30, 108, 55, some=.7); p.p(WHITE, 100, 28, 109, 28, 105, 14); p.l(STEEL, 102, 25, 107, 25); p.l(STEEL, 103, 21, 106, 21)
     c = (80, 175, 140); e = (50, 125, 98); p.r(STONE, 10, 50, 26, G); p.p(c, 13, 50, 15, 32, 21, 32, 23, 50); p.e(c, 15, 25, 21, 32); p.l(c, 15, 34, 10, 20, w=2); p.p(GOLD, 8, 20, 12, 20, 11, 14, 9, 15); [p.l(c, 18, 27, x, 22) for x in (14, 16, 18, 20, 22)]; p.l(e, 15, 36, 14, 49); p.l(e, 18, 38, 17, 49); p.l(e, 21, 42, 21, 49); p.o(e, 17, 28, 19, 28, 18, 30); p.r(c, 20, 38, 24, 43); p.l(e, 20, 38, 20, 43)
 @city(SEA, "Boston", snow=True)
-def _(p):                                                 # the Custom House and the Zakim bridge in its blue light
-    p.town(0, 30, 10, 20, (85, 55, 50)); p.town(100, 127, 10, 22); p.r(STONE, 8, 24, 18, G); p.p(STONE, 8, 24, 18, 24, 13, 13); p.p((90, 130, 110), 10, 20, 16, 20, 13, 13); p.e(WHITE, 9, 26, 17, 34); p.l(NIGHT, 13, 30, 13, 27); p.l(NIGHT, 13, 30, 15, 30); p.windows(10, 38, 16, 55, LIT, 3, 4, .9)
+def _(p):                                                 # the big red sign by the ballpark, on its brick house, and the Zakim bridge in its blue light
+    p.town(100, 127, 10, 22); p.r(BRICK, 0, 40, 31, G); p.r((120, 45, 28), 0, 40, 31, 41); p.l(SNOW, 0, 39, 31, 39); [p.r(LIT, x, y, x + 2, y + 3) for x in (2, 8, 14, 20, 26) for y in (44, 51)]
+    [p.l(GREY, x, 34, x, 38) for x in (8, 15, 22)]; p.r(WHITE, 5, 15, 25, 35); p.p((240, 30, 35), 15, 18, 23, 32, 7, 32); p.p((165, 15, 25), 15, 18, 15, 27, 7, 32); p.p((255, 105, 60), 15, 27, 23, 32, 7, 32)
     for x in (56, 94):
         [p.l((70, 115, 235), x, 15 + (6 - i) * 3, x + s * i * 3, 49) for i in range(1, 7) for s in (-1, 1)]
         [p.l(WHITE, x, 33, x + s * 5, 49, x + s * 4, G, w=2) for s in (-1, 1)]; p.r(WHITE, x - 1, 17, x + 1, 34); p.p(WHITE, x - 1, 17, x + 1, 17, x, 13)

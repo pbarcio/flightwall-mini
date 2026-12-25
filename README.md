@@ -52,7 +52,8 @@ From December to February it snows between the screens. There is a switch for th
 
 ![Santa flies around the wall in the snow, with Rudolph in front](docs/santa.gif)
 
-From December 23 to 25 Santa takes the first spot, with Rudolph in front. The wall shows which city he is in, how long until he reaches you, how
+From December 23 to 25 Santa takes the first spot, with Rudolph in front and a string of Christmas lights behind the sleigh (or sparkles, there
+is a switch on the page). The wall shows which city he is in, how long until he reaches you, how
 many gifts he has left behind and how far away he is. On a second screen the earth turns under him, past every stop he has made. When he comes
 into a city, that jumps the line: he flies past the Eiffel Tower, the Colosseum or whatever stands there, and presents come down on parachutes.
 As long as he is there, the city keeps its place in the round.

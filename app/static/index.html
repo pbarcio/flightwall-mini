@@ -282,6 +282,7 @@ function drag(e,row){
 const minutes=v=>v+" min", percent=v=>v+"%";
 const SLIDES=[["speed","stay","Each screen stays",5,60,1,v=>v+" s"],["light","brightness","Brightness",5,100,1,percent],["light","dim_to","Brightness while the TV plays",0,100,1,v=>v?v+"%":"off"],["planes","radius","How far to look",2,40,1,v=>v+" mi"],["pick","drive","Drive to the airport",0,180,5,minutes],["pick","curb","From landing to the curb",0,90,5,minutes]];
 const dim=el("input",{type:"checkbox",className:"switch",id:"dim",onchange:()=>save({dim_for_tv:dim.checked})});
+const lights=el("input",{type:"checkbox",className:"switch",id:"lights",onchange:()=>save({lights:lights.checked})}), lightsRow=el("div",{className:"row",hidden:true},el("label",{className:"t",htmlFor:"lights"},"Christmas lights behind Santa",el("span",{textContent:"Switched off, he leaves sparkles"})),lights);
 const snow=el("input",{type:"checkbox",className:"switch",id:"snow",onchange:()=>save({snow:snow.checked})});
 for(const [box,k,n,lo,hi,step,say] of SLIDES){
   let timer;
@@ -291,7 +292,7 @@ for(const [box,k,n,lo,hi,step,say] of SLIDES){
   parts["r-"+k]={set:v=>{if(document.activeElement!==r||+r.value===v){r.value=v;draw()}},box:null};
   const line=el("div",{className:"slide"},el("label",{htmlFor:"r-"+k},el("span",{textContent:n}),out),r); parts["r-"+k].box=line;
   $(box).append(line);
-  if(k==="stay"){line.append(parts.round=el("p",{className:"note",style:"margin:2px 0 0"}));$(box).append(el("div",{className:"row"},el("label",{className:"t",htmlFor:"snow"},"Snow between the screens",el("span",{textContent:"From December to February"})),snow))}
+  if(k==="stay"){line.append(parts.round=el("p",{className:"note",style:"margin:2px 0 0"}));$(box).append(el("div",{className:"row"},el("label",{className:"t",htmlFor:"snow"},"Snow between the screens",el("span",{textContent:"From December to February"})),snow),lightsRow)}
   if(k==="brightness")$(box).append(el("div",{className:"row"},el("label",{className:"t",htmlFor:"dim"},"Dim while the living room TV plays"),dim));
 }
 const off=el("input",{type:"checkbox",className:"switch",id:"off",onchange:()=>save({off:off.checked})}), offNote=el("span");
@@ -365,7 +366,7 @@ function update(s){
   parts.round.textContent=`A full round takes about ${s.round<90?Math.round(s.round/5)*5+" seconds":Math.round(s.round/30)/2+" minutes"} right now.`;
   off.checked=on.off; hours.hidden=!on.off; for(const [i,k] of [[offFrom,"off_from"],[offTo,"off_to"]])if(document.activeElement!==i)i.value=on[k];
   offNote.textContent=!on.off?"For the night, or while nobody is home":on.off_from===on.off_to?"Pick two different times":`Every day from ${clock(on.off_from)} to ${clock(on.off_to)}. News and API calls rest too`;
-  dim.checked=on.dim_for_tv; snow.checked=on.snow; for(const [,k] of SLIDES)parts["r-"+k].set(on[k]); parts["r-dim_to"].box.hidden=!on.dim_for_tv;
+  dim.checked=on.dim_for_tv; snow.checked=on.snow; lights.checked=on.lights; lightsRow.hidden=!st.santa; for(const [,k] of SLIDES)parts["r-"+k].set(on[k]); parts["r-dim_to"].box.hidden=!on.dim_for_tv;
   $("airportNow").replaceChildren(`${s.airport.city} (${s.airport.code})`,el("span",{textContent:s.airport.name}));
   $("pickNote").textContent=`When someone lands at ${s.airport.code}, the wall also says when to leave. The drive is ${on.drive} min (Settings).`;
   const all=[...s.flights,...(s.flighty?.flights||[])].sort((a,b)=>a.date<b.date?-1:1);

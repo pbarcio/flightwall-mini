@@ -29,6 +29,7 @@ DEFAULTS = {
     "show": {k: True for k in TURNS + NEWS}, "order": TURNS, "stay": 15,      # seconds each screen stays
     "radius": 8, "names": {}, "dim_for_tv": True, "dim_to": 15, "brightness": 70, "drive": 15, "curb": 15, "airport": "",
     "snow": True,                                                             # between the screens, from December to February
+    "lights": True,                                                           # behind Santa's sleigh, or sparkles
     "off": False, "off_from": "23:00", "off_to": "07:00",                     # every day the wall is dark between these
 }
 DARK = bytes(W * H * 2)
@@ -163,7 +164,11 @@ class Wall:
 
     def santa(self):
         d = santa.where(self.cfg["lat"], self.cfg["lon"], time.time())
-        return d and {**d, "lighthouse": bool(self.cfg.get("lighthouse"))}
+        return d and {**d, **self.wishes()}
+
+    def wishes(self):
+        """How Santa should look here."""
+        return {"lighthouse": bool(self.cfg.get("lighthouse")), "lights": self.settings["lights"]}
 
     def weather(self):
         """The last weather we heard, as long as it still says something about now."""
@@ -482,7 +487,7 @@ async def show(request):
     if not shots:
         raise web.HTTPNotFound()
     for _, d in shots:
-        d.setdefault("lighthouse", bool(wall.cfg.get("lighthouse"))) if name == "santa" else None
+        d.update(wall.wishes() if name == "santa" else {})
         key = d.get("logo") or ""
         if key.startswith("airline:"):
             try:
@@ -511,7 +516,7 @@ async def settings(request):
     for k in ("off_from", "off_to"):
         if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(b.get(k))):
             s[k] = b[k]
-    for k in ("dim_for_tv", "snow"):
+    for k in ("dim_for_tv", "snow", "lights"):
         if k in b:
             s[k] = bool(b[k])
     if "airport" in b:

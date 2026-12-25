@@ -512,13 +512,46 @@ def _snow(c, t, flakes, bright):
             c.d.rectangle((x, y, x + 1, y + 1), fill=(v, v, v))
 
 
-def _team(c, t):
+BULBS = ((255, 35, 35), (40, 215, 70), (60, 120, 255), (255, 180, 30), (235, 70, 200))
+WIRE = (26, 105, 52)
+
+
+def _bulb(i, t):
+    """The color of the bulb: they light up one after the other, and are never quite dark."""
+    v = 1 if (i + int(t * 3)) % 3 else 0.35
+    return tuple(int(n * v) for n in BULBS[i % len(BULBS)]), v == 1
+
+
+def _lights(c, t, way, count=8, step=8):
+    """A string of Christmas lights that he pulls behind him. `way(gap)` is the place that far behind the sleigh."""
+    def at(gap):
+        x, y = way(gap)
+        return x, y + 2 + min(1, gap / 20) * (math.sin(t * 5 - gap * 0.13) * 2 + 1.5 * abs(math.sin(math.pi * gap / step)))      # it waves, and hangs a little between the bulbs
+    c.d.line([at(g) for g in range(0, count * step + 1)], fill=WIRE)
+    for i in range(count):
+        x, y = at((i + 1) * step)
+        x, y = round(x), round(y)
+        color, on = _bulb(i, t)
+        if on:                                                # a little shine around it, only where it is dark
+            for dx, dy in ((-2, 2), (-2, 3), (2, 2), (2, 3), (-1, 4), (1, 4), (0, 5)):
+                if 0 <= x + dx < W and 0 <= y + dy < H and max(c.img.getpixel((x + dx, y + dy))) < 30:
+                    c.d.point((x + dx, y + dy), fill=tuple(n // 4 for n in color))
+        c.d.rectangle((x - 1, y + 2, x + 1, y + 3), fill=color)
+        c.d.point((x, y + 4), fill=color)
+        c.d.point((x, y + 1), fill=(150, 150, 110))
+        if on:
+            c.d.point((x - 1, y + 2), fill=(255, 255, 255))
+
+
+def _team(c, t, lights):
     """Rudolph first, two more behind him and then the sleigh, each on the same way around the screen."""
     head = t * 44 - 6
     spots = [(*_around(head - gap), k) for k, gap in enumerate((0, 14, 28, 47))]
     bob = lambda k: math.sin(t * 5 - k * 0.9) * 1.2
+    if lights:
+        _lights(c, t, lambda gap: _around(head - 57 - gap)[:2])
     # the glitter he leaves behind
-    for i in range(16):
+    for i in range(0 if lights else 16):
         rnd = random.Random(i)
         age = (t * 0.9 + i / 16) % 1
         x, y, _ = _around(head - 56 - age * 34)
@@ -580,8 +613,11 @@ def _santa_globe(c, t, d):
             for k in range(1, steps + 1):
                 dot(lat1 + (way[n + 1][0] - lat1) * k / steps, lon1 + ahead * k / steps, WHITE if (k - int(t * 5)) % 4 == 0 else (110, 110, 130))
     here = lon1 if p == 1 else front
-    # the glitter he leaves behind, around the bend of the earth
-    for k in range(1, 22):
+    # what he pulls behind him, around the bend of the earth
+    lights, side = d.get("lights", True), -1 if ahead > 0 else 1
+    for k in range(3, 24 if lights else 0):
+        dot(lat + math.sin(t * 4 - k * 0.6) * 1.5, here + side * k * 3, _bulb(k // 2, t)[0] if k % 2 else WIRE, 1.1)
+    for k in range(1, 0 if lights else 22):
         fade = (1 - k / 22) * (1 if p < 1 else max(0, 1 - (t - trip) / 2))
         if fade > 0.05:
             rnd = random.Random(k * 7 + int(t * 8))
@@ -637,7 +673,9 @@ def _santa_city(c, t, d):
     if 0 < t < 4.6:
         x = 134 - t * 36
         c.picture(far_santa(int(t * 3) % 2 == 0, True), round(x), round(20 + math.sin(t * 1.4) * 5))
-        for k in range(1, 9):
+        for k in range(17, 45 if d.get("lights", True) else 0):
+            c.d.point((round(x) + k, round(25 + math.sin((t - k * 0.028) * 1.4) * 5 + math.sin(t * 5 - k * 0.3))), fill=_bulb(k // 3, t)[0] if k % 3 == 0 else WIRE)
+        for k in range(1, 0 if d.get("lights", True) else 9):
             c.d.point((round(x) + 17 + k * 2, round(23 + math.sin((t - k * 0.06) * 1.4) * 5 + (k * 7 % 3) - 1)), fill=tuple(v // k for v in GOLD))
     if sea:                                                    # the light goes round: to the left, to us, to the right, away
         turn = t * 1.7
@@ -659,9 +697,11 @@ def _santa_city(c, t, d):
         if since > 0:
             y = high(gx) + 6 + since * 13
             _gift(c, round(gx + math.sin(since * 3 + i) * 2 * (y < 54)), round(min(54, y)), i, y < 54)
-    if starts < t and lead < W + 70:
+    if starts < t and lead < W + 130:
         spots = [(lead - gap, high(lead - gap) + math.sin(t * 5 - k * 0.9) * 1.2, k) for k, gap in enumerate((0, 14, 28, 47))]
-        for i in range(14):
+        if d.get("lights", True):
+            _lights(c, t, lambda gap: (lead - 58 - gap, high(lead - 58 - gap)))
+        for i in range(0 if d.get("lights", True) else 14):
             rnd = random.Random(i)
             age = (t * 0.9 + i / 14) % 1
             x = lead - 57 - age * 34
@@ -705,7 +745,7 @@ def santa(c, t, d, logos):
             c.text(W // 2 + dx, y + dy, text, name, (0, 0, 0), "c", room=W - 4)      # no snow right at the letters
         c.text(W // 2, y, text, name, ink, "c", room=W - 4)
     c.text(W - 1, 9, clock(now)[:-3], SMALL, WHITE, "r")       # here and not in draw(), so that he flies in front of it
-    _team(c, t)
+    _team(c, t, d.get("lights", True))
 
 
 SKYLINE = {"sunny": "sun", "clear-night": "moon", "partlycloudy": "part", "cloudy": "cloud", "fog": "cloud", "rainy": "rain", "pouring": "rain",

@@ -380,6 +380,16 @@ class InTurn(unittest.TestCase):
         for city in cities.CITIES:
             for t in (0, 2, 5, 7, 11.9, 40): scenes.draw("santa", Canvas(), t, {"now": 1.0, "at": {"city": city}, "view": "city", "lighthouse": city == santa.HOME}, None)
 
+    def test_lights_or_sparkles_behind_santa(self):
+        from app import santa
+        where = santa.where(42.37, -70.97, next(s for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == "Paris")[0] + 5)
+        def blue(view, t, **d):
+            c = Canvas(); scenes.draw("santa", c, t, {**where, "view": view, **d}, None); return sum(p[2] > 180 and p[0] < 100 for p in c.img.getdata())
+        for view, t in ((None, 3), ("city", 8.4)): self.assertGreater(max(blue(view, t + i / 6, lights=True) for i in range(6)), max(blue(view, t + i / 6, lights=False) for i in range(6)) + 4)
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, lights=False); w.clock = time.mktime((2026, 12, 24, 20, 0, 0, 0, 0, -1)); self.assertEqual([s.data["lights"] for s in w.screens("santa")][:2], [False, False])
+            w.settings["lights"] = True; self.assertTrue(w.santa()["lights"]); self.assertFalse(w.santa()["lighthouse"])
+
     def test_santa_is_news_when_he_is_here(self):
         from app import santa
         with tempfile.TemporaryDirectory() as d:

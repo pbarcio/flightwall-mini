@@ -7,7 +7,7 @@ import time
 import segno
 
 from .cities import LAMP, picture as city_picture
-from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, far_santa, house, open_book, plane, reindeer, sleigh, width, wrap
+from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, far_santa, fit, house, open_book, plane, reindeer, sleigh, width, wrap
 from .globe import R, globe, spot
 from .santa import HOME
 
@@ -522,6 +522,16 @@ def _bulb(i, t):
     return tuple(int(n * v) for n in BULBS[i % len(BULBS)]), v == 1
 
 
+def _merry(c, x, y, text, name, t, anchor="l", room=W):
+    """Letters in green and red, one after the other. Once a second they change places."""
+    text = fit(text, name, room)
+    x, i = x - width(text, name) // 2 if anchor == "c" else x, int(t)
+    for n, letter in enumerate(text):
+        if letter != " ":
+            c.text(x + width(text[:n] + letter, name) - width(letter, name), y, letter, name, (GREEN, RED)[i % 2])
+            i += 1
+
+
 def _lights(c, t, way, count=8, step=8):
     """A string of Christmas lights that he pulls behind him. `way(gap)` is the place that far behind the sleigh."""
     def at(gap):
@@ -641,7 +651,11 @@ def _santa_globe(c, t, d):
             else ("Here in", span(d["comes"] - now), AMBER)
         for y, (small, big, color) in ((22, place), (46, when)):
             c.text(left, y, small, SMALL_LIGHT, SOFT, room=room)
-            c.scroll(left, y + 11, room, big, _big(big, room, SMALL, SMALL_LIGHT), color, t - trip)
+            font = _big(big, room, SMALL, SMALL_LIGHT)
+            if color == AMBER:
+                _merry(c, left, y + 11, big, font, t, room=room)
+            else:
+                c.scroll(left, y + 11, room, big, font, color, t - trip)
     c.text(W - 1, 9, clock(now)[:-3], SMALL, WHITE, "r")
 
 
@@ -713,8 +727,11 @@ def _santa_city(c, t, d):
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):           # a dark edge, so that they stand out from the walls behind them
                 c.img.paste((0, 0, 0), (left + dx, up + dy), one.getchannel("A"))
             c.picture(one, left, up)
-    say, color = (cap(d["at"]["city"]), WHITE) if t < 8.8 else ("Ho ho ho!", AMBER)
-    c.text(2, 9, say, _big(say, TOP - 2, SMALL, SMALL_LIGHT), color, room=TOP - 2)
+    if t < 8.8:
+        say = cap(d["at"]["city"])
+        c.text(2, 9, say, _big(say, TOP - 2, SMALL, SMALL_LIGHT), WHITE, room=TOP - 2)
+    else:
+        _merry(c, 2, 9, "Ho ho ho!", SMALL, t)
     c.text(W - 1, 9, clock(d.get("now") or time.time())[:-3], SMALL, WHITE, "r")
 
 
@@ -733,7 +750,7 @@ def santa(c, t, d, logos):
         c.d.line((x, H - 1 - max(0, round(deep)), x, H - 1), fill=(200, 215, 235))
     if here:
         say, line, color = "Santa is here!", "Shh... back to bed!", AMBER
-        note = ("LOOK UP!", AMBER if blink(t, 0.8) else FAINT)
+        note = ("LOOK UP!", AMBER)
     else:
         say = "Getting ready" if phase == "ready" else "Merry Christmas!" if phase == "done" else f"On to {d['to']['city']}" if phase == "flying" else f"Now in {d['at']['city']}"
         line, color = (f"He was here at {clock(d['comes'])}", GREEN) if d["been"] else (f"Leaves in {span(d['leaves'] - now)}", AMBER) if phase == "ready" \
@@ -743,7 +760,10 @@ def santa(c, t, d, logos):
     for y, (text, name, ink) in zip((28, 38, 47), ((say, _big(say, W - 8, SEMI, SMALL), WHITE), (line, _big(line, W - 6, SMALL, SMALL_LIGHT), color), (note[0], SMALL_LIGHT, note[1]))):
         for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             c.text(W // 2 + dx, y + dy, text, name, (0, 0, 0), "c", room=W - 4)      # no snow right at the letters
-        c.text(W // 2, y, text, name, ink, "c", room=W - 4)
+        if ink == AMBER:
+            _merry(c, W // 2, y, text, name, t, "c", W - 4)
+        else:
+            c.text(W // 2, y, text, name, ink, "c", room=W - 4)
     c.text(W - 1, 9, clock(now)[:-3], SMALL, WHITE, "r")       # here and not in draw(), so that he flies in front of it
     _team(c, t, d.get("lights", True))
 

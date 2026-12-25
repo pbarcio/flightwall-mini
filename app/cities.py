@@ -440,6 +440,13 @@ def _(p):                                                 # Christ on his mounta
     p.l(GREY, 98, 28, 127, 42); p.r(RED, 109, 34, 115, 38); p.o(LIT, 110, 36, 112, 36, 114, 36); p.l(GREY, 112, 34, 112, 35)
 @city(GREY, "Sao Paulo")
 def _(p): p.town(0, 44, 14, 34); p.town(88, 127, 14, 36); p.l(GOLD, 58, G, 72, 14, w=2); p.l(GOLD, 74, G, 60, 14, w=2); [p.l(GOLD, 61 + k, 16 + k * 4, 30 - k * 2 + 6 * k, 50) or p.l(GOLD, 71 - k, 16 + k * 4, 102 - 4 * k, 50) for k in range(6)]; p.r(GREY, 20, 50, 112, 51)
+@city(SNOW, "Antarctica", snow=True)
+def _(p):                                                 # the sun hardly sets in December. The penguins: _penguins
+    ice, deep = (150, 185, 225), (90, 125, 180)
+    p.half((90, 35, 20), 64, 46, 17, 13); p.half((170, 70, 25), 64, 46, 12, 9); p.half(GOLD, 64, 46, 7, 6); p.r(SEA, 0, 46, 127, 53); p.l(ORANGE, 58, 47, 70, 47); p.l((170, 70, 25), 60, 49, 68, 49); p.o(ORANGE, 63, 51, 65, 51)
+    p.p(SNOW, 0, 48, 0, 30, 9, 21, 17, 30, 25, 26, 40, 48); p.p(ice, 9, 21, 17, 30, 13, 48, 4, 48); p.p(ice, 25, 26, 40, 48, 28, 48); p.p(deep, 17, 30, 20, 48, 13, 48)
+    p.p(SNOW, 90, 48, 101, 28, 107, 33, 117, 20, 127, 31, 127, 48); p.p(ice, 117, 20, 127, 31, 127, 48, 114, 48); p.p(ice, 101, 28, 107, 33, 104, 48, 97, 48); p.p(deep, 107, 33, 110, 48, 104, 48)
+    p.p(SNOW, 44, 47, 46, 42, 50, 43, 53, 47); p.e(SNOW, -30, 50, 90, 80); p.e(SNOW, 50, 51, 160, 80)
 @city(GREY, "Buenos Aires")
 def _(p): p.town(0, 40, 12, 24); p.town(88, 127, 12, 26); p.p(WHITE, 59, G, 61, 20, 64, 13, 67, 20, 69, G); p.l(GREY, 65, 20, 67, G); p.o(LIT, 64, 18); p.e(PINE, 44, 50, 54, G); p.e(PINE, 74, 50, 84, G)
 @city(GREEN, "Santiago")
@@ -580,7 +587,35 @@ def _tea_party(d, t):
             for n in (-3, -2, 2, 3): d.point((x + way * 6 + round(n * (1 + k)), 58 - round(6 * k * (1 - k) * (5 - abs(n)))), fill=(200, 225, 255))
 
 
-MOVES = {"Boston": _tea_party}
+def _penguins(d, t):
+    """Antarctica: they wait for him, and as soon as their presents are down they jump for joy. The little one has a hat on."""
+    coat, belly = (38, 44, 66), (240, 242, 248)
+    for i, (x, scarf) in enumerate(((10, RED), (35, (60, 150, 230)), (64, None), (95, (60, 170, 80)), (120, GOLD))):
+        glad = t - 5.6 - (x + 47) / 46                    # since when the present next to him is there
+        y = G - round(abs(math.sin(glad * 5 + i)) * 5) if glad > 0 else G
+        lean = 0 if glad > 0 else round(math.sin(t * 2.4 + i * 1.3) * 0.9)      # from one foot to the other
+        up = glad > 0 and int(t * 6 + i) % 2
+        r, h = (4, 11) if scarf else (3, 7)               # half as wide, and how high the shoulders are
+        c, face = (coat, belly) if scarf else ((130, 136, 155), (225, 228, 236))
+        for s in (-1, 1):                                 # feet stay on the ice while he rocks; wings go up when he is glad
+            d.line((x + s * 2, y, x + s * 3, y), fill=ORANGE)
+            d.line((x + s * r, y - h + 2, x + s * (r + 3), y - h - (2 if up else -1)) if glad > 0 else (x + lean + s * (r + 1), y - h + 3, x + lean + s * (r + 1), y - h + 7 - (not scarf) * 2), fill=c, width=2 if glad > 0 and scarf else 1)
+        x += lean
+        d.ellipse((x - r, y - h - 1, x + r, y - 1), fill=c); d.ellipse((x - r + 2, y - h + 1, x + r - 2, y - 1), fill=face)
+        top = y - h - 7 if scarf else y - h - 5
+        d.ellipse((x - r + (r > 3), top, x + r - (r > 3), y - h + 1), fill=c)
+        d.rectangle((x - 2, top + 3, x + 2, top + 5), fill=face)
+        d.point(((x - 1, top + 3), (x + 1, top + 3)), fill=NIGHT); d.line((x, top + 4, x, top + 5), fill=ORANGE)
+        if scarf:
+            d.line((x - 3, y - h, x + 3, y - h), fill=scarf); d.line((x + 2, y - h, x + 2, y - h + 4), fill=scarf)
+        else:
+            d.polygon((x - 3, top, x + 3, top, x + 1, top - 5), fill=RED); d.line((x - 3, top + 1, x + 3, top + 1), fill=WHITE); d.rectangle((x + 1, top - 6, x + 2, top - 5), fill=WHITE)
+            if glad > 0.5:                                # a heart goes up
+                k = (glad - 0.5) % 2.2; hx, hy = x + 9 + round(math.sin(k * 4)), round(40 - k * 9)
+                if hy > 16: d.point([(hx + a, hy + b) for a, b in ((-1, -1), (1, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2))], fill=(255, 60, 90))
+
+
+MOVES = {"Boston": _tea_party, "Antarctica": _penguins}
 
 
 @lru_cache(maxsize=4)

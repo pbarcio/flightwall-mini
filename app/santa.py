@@ -73,6 +73,7 @@ America/Nuuk: Greenland 64.2 -51.7
 America/Sao_Paulo: Rio -22.9 -43.2, Sao Paulo -23.6 -46.6
 America/Argentina/Buenos_Aires: Buenos Aires -34.6 -58.4
 America/Santiago: Santiago -33.4 -70.7
+Antarctica/Palmer: Antarctica -64.8 -64.1
 America/St_Johns: Newfoundland 47.6 -52.7
 America/Halifax: Halifax 44.6 -63.6
 Atlantic/Bermuda: Bermuda 32.3 -64.8

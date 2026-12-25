@@ -580,7 +580,7 @@ def _team(c, t, lights):
 
 
 def _santa_globe(c, t, d):
-    """The earth rolls under him: first his whole trip up to now, then where he is, and lights run to where he goes next."""
+    """The earth rolls under him: first his whole trip up to now, then where he is."""
     now, trip, cx, cy = d.get("now") or time.time(), 9.0, 28, 37
     way = []                                                  # his longitudes go on westward instead of jumping at 180
     for lat, lon in [*d["trail"][1:], d["spot"], *([d["next"]] if d["next"] else [])]:
@@ -619,10 +619,6 @@ def _santa_globe(c, t, d):
     ahead = -1
     if p == 1:
         lat, ahead = lat1, (way[n + 1][1] - lon1 if d["next"] else -1)
-        if d["next"]:
-            steps = max(3, round(math.hypot(way[n + 1][0] - lat1, ahead) / 4))
-            for k in range(1, steps + 1):
-                dot(lat1 + (way[n + 1][0] - lat1) * k / steps, lon1 + ahead * k / steps, WHITE if (k - int(t * 5)) % 4 == 0 else (110, 110, 130))
     here = lon1 if p == 1 else front
     # what he pulls behind him, around the bend of the earth
     lights, side = d.get("lights", True), -1 if ahead > 0 else 1

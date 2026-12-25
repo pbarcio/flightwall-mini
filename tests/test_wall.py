@@ -410,6 +410,16 @@ class InTurn(unittest.TestCase):
                 c = Canvas(); scenes.draw("santa", c, t, {**w.santa(), "view": "city", "lighthouse": True}, None); return c.img.getpixel((45, 57)), c.img.getpixel((116, 40))
             ours = look(1); red.save(path, save_all=True, append_images=[blue], duration=500, blend=0)
             self.assertEqual([look(t)[0] for t in (1.1, 1.6, 2.1)], [(255, 0, 0), (0, 0, 255), (255, 0, 0)]); self.assertEqual(look(1.1)[1], ours[1])      # and the lighthouse still stands
+            # when he is home again it is Christmas morning: only the house, with its lights blinking, all day long
+            back = santa.route(2026, 42.37, -70.97)[-1][1] + 3600; w.clock = back + 600; self.assertEqual([(s.id, s.data["view"]) for s in w.screens("santa")], [("morning", "morning")])
+            def morning(t):
+                c = Canvas(); scenes.draw("santa", c, t, w.screens("santa")[0].data, None); return c.img
+            self.assertEqual([morning(t).getpixel((45, 57)) for t in (1.1, 1.6)], [(255, 0, 0), (0, 0, 255)])
+            w.settings["order"] = ["santa"]; w.clock, w.now = back - 30, None; seen = [x[1] for x in go(120) if x[0] == "santa"]; self.assertEqual((seen[0], seen[-1]), ("", "morning")); self.assertEqual(seen.count("morning"), 1)
+            w.clock = back + 600
+            blue.save(os.path.join(server.DATA, "house-morning.png")); self.assertEqual(morning(1.1).getpixel((45, 57)), (0, 0, 255))
+            os.remove(os.path.join(server.DATA, "house-morning.png")); w.clock = time.mktime((2026, 12, 26, 0, 1, 0, 0, 0, -1)); self.assertEqual(w.screens("santa"), [])
+            w.clock = next(s for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == santa.HOME)[0] + 5; self.assertEqual(look(1.1)[0], (255, 0, 0))
             # not a picture at all: he comes to ours
             with open(path, "w") as f: f.write("no picture")
             os.utime(path, (1, 1)); self.assertEqual(look(1), ours)

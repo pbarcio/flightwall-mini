@@ -84,6 +84,8 @@ class Wall:
         person = lambda p: f"{p['who']} {p['number']} {p['day']}"
         if key == "santa":
             d = self.santa()
+            if d and d["phase"] == "done":
+                return [one("morning", {**d, "view": "morning"})]       # Christmas morning: only your house and its lights
             city = [one("city", {**d, "view": "city"}, 13)] if d and d["phase"] == "there" else []      # as long as he is there
             return [one("", d), one("globe", {**d, "view": "globe"}, max(stay, 20)), *city] if d else []       # the globe needs a moment for his trip
         if key == "overhead":
@@ -168,8 +170,8 @@ class Wall:
 
     def wishes(self):
         """How Santa should look here."""
-        house = os.path.join(DATA, "house.png")        # your own one
-        return {"lighthouse": bool(self.cfg.get("lighthouse")), "lights": self.settings["lights"], "house": (house, os.path.getmtime(house)) if os.path.exists(house) else None}
+        own = lambda name: (path, os.path.getmtime(path)) if os.path.exists(path := os.path.join(DATA, name)) else None
+        return {"lighthouse": bool(self.cfg.get("lighthouse")), "lights": self.settings["lights"], "house": own("house.png"), "morning": own("house-morning.png")}
 
     def weather(self):
         """The last weather we heard, as long as it still says something about now."""

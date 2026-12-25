@@ -680,18 +680,21 @@ def _gift(c, x, y, i, falls):
 
 
 def _santa_city(c, t, d):
-    """He comes into a city: far away behind it, then close by in front of it, and presents fall."""
+    """He comes into a city: far away behind it, then close by in front of it, and presents fall. On Christmas morning he is gone: your house with its lights."""
     t -= 1                                                     # when the snow between the screens is nearly down
-    sea = d["at"]["city"] == HOME and bool(d.get("lighthouse"))
-    img, _, snow = city_picture(HOME + " by the sea" if sea else d["at"]["city"])
-    own = d["at"]["city"] == HOME and d.get("house") and own_house(*d["house"], sea)
+    morning = d["view"] == "morning"
+    city = HOME if morning else d["at"]["city"]
+    sea = city == HOME and bool(d.get("lighthouse"))
+    img, _, snow = city_picture(HOME + " by the sea" if sea else city)
+    house = city == HOME and (morning and d.get("morning") or d.get("house"))
+    own = house and own_house(*house, sea)
     if own:
         img = own[int(t * 2) % len(own)]
     for i in range(30):
         rnd = random.Random(i)
         v = int(80 + 60 * math.sin(t * rnd.uniform(1, 3) + i))
         c.d.point((rnd.randrange(W), rnd.randrange(12, 50)), fill=(v, v, v))
-    if 0 < t < 4.6:
+    if 0 < t < 4.6 and not morning:
         x = 134 - t * 36
         c.picture(far_santa(int(t * 3) % 2 == 0, True), round(x), round(20 + math.sin(t * 1.4) * 5))
         for k in range(17, 45 if d.get("lights", True) else 0):
@@ -705,13 +708,18 @@ def _santa_city(c, t, d):
             v = (1 - k / 116) * abs(math.cos(turn))
             c.d.line((x, LAMP[1] - wide, x, LAMP[1] + wide), fill=(int(120 * v), int(100 * v), int(40 * v)))
     c.img.paste(img, (0, 0), img.getchannel("A"))
-    if d["at"]["city"] in MOVES:
-        MOVES[d["at"]["city"]](c.d, t)
+    if city in MOVES:
+        MOVES[city](c.d, t)
     if sea and math.sin(turn) > 0.8:
         r = 1 + (math.sin(turn) - 0.8) * 20
         c.d.ellipse((LAMP[0] - r, LAMP[1] + 1 - r, LAMP[0] + r, LAMP[1] + 1 + r), fill=(255, 235, 170))
     if snow:
         _snow(c, t, 45, 200)
+    if morning:
+        for i in range(0 if own else 17):                      # the lights on our roof
+            c.d.point((33 - 12 * sea + i * 4, 38), fill=_bulb(i, t)[0] if (i + int(t * 2)) % 2 else (40, 40, 40))
+        _merry(c, 2, 9, "Merry Christmas!", _big("Merry Christmas!", TOP - 2, SMALL, SMALL_LIGHT), t, room=TOP - 2)
+        return c.text(W - 1, 9, clock(d.get("now") or time.time())[:-3], SMALL, WHITE, "r")
     speed, starts = 46, 4.4
     lead = -8 + (t - starts) * speed
     high = lambda x: 45 - 14 * math.sin(math.pi * max(0, min(1, (x + 20) / (W + 40))))
@@ -745,11 +753,11 @@ def _santa_city(c, t, d):
 
 
 def santa(c, t, d, logos):
-    """Christmas Eve. He flies around the screen, and in the middle it says where he is and when he is here. The other views: the globe, and a city he comes into."""
+    """Christmas Eve. He flies around the screen, and in the middle it says where he is and when he is here. The other views: the globe, a city he comes into, and Christmas morning."""
     c.moving = True
     if d.get("view") == "globe":
         return _santa_globe(c, t, d)
-    if d.get("view") == "city" and city_picture(d["at"]["city"]):
+    if d.get("view") == "morning" or d.get("view") == "city" and city_picture(d["at"]["city"]):
         return _santa_city(c, t, d)
     now, phase, here = d.get("now") or time.time(), d["phase"], d["here"]
     _snow(c, t, 80, 230)

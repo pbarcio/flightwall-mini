@@ -81,7 +81,7 @@ class Wall:
         person = lambda p: f"{p['who']} {p['number']} {p['day']}"
         if key == "santa":
             d = self.santa()
-            return [one("", d), one("map", {**d, "view": "map"}, max(stay, 16))] if d else []       # the map needs a moment for his trip
+            return [one("", d), one("globe", {**d, "view": "globe"}, max(stay, 20))] if d else []       # the globe needs a moment for his trip
         if key == "overhead":
             return [one(p["hex"], p) for p in s.planes[:6]]
         if key == "playing":
@@ -159,7 +159,8 @@ class Wall:
             s.until = min(s.until, time.time() + self.settings["stay"]) if self.valid(s) else 0
 
     def santa(self):
-        return santa.where(self.cfg["lat"], self.cfg["lon"], time.time())
+        d = santa.where(self.cfg["lat"], self.cfg["lon"], time.time())
+        return d and {**d, "lighthouse": bool(self.cfg.get("lighthouse"))}
 
     def weather(self):
         """The last weather we heard, as long as it still says something about now."""
@@ -173,7 +174,8 @@ class Wall:
         if s.key == "airport":
             return {**s.data, "code": self.src.airport.here["code"], "rows": self.state.airport.get(s.id, [])}
         if s.key == "santa":
-            return {**(self.santa() or s.data), "view": s.id or s.data.get("view")}
+            view = s.id or s.data.get("view")
+            return s.data if view == "city" else {**(self.santa() or s.data), "view": view}
         if s.kind == "live" and s.key != "blank":
             return next((x.data for x in self.screens(s.key) if x.id == s.id), s.data)
         return s.data
@@ -209,6 +211,8 @@ class Wall:
     async def step(self):
         now, on = time.time(), self.now
         d = self.settings["show"]["santa"] and self.santa()
+        if d and d["phase"] == "there" and self.src.once(("santa", d["at"]["city"]), 48):
+            self.state.alert("santa", {**d, "view": "city"}, 12)
         if d and d["here"] and self.src.once(("santa", "here"), 48):
             self.state.alert("santa", d, 25)
         news = self.news(now)
@@ -462,6 +466,7 @@ async def show(request):
     if not shots:
         raise web.HTTPNotFound()
     for _, d in shots:
+        d.setdefault("lighthouse", bool(wall.cfg.get("lighthouse"))) if name == "santa" else None
         key = d.get("logo") or ""
         if key.startswith("airline:"):
             try:

@@ -51,8 +51,14 @@ something new at home, the doorbell. After it the wall goes back to the screen i
 ![Santa flies around the wall in the snow, with Rudolph in front](docs/santa.gif)
 
 From December 23 to 25 Santa takes the first spot, with Rudolph in front. The wall shows which city he is in, how long until he reaches you, how
-many gifts he has left behind and how far away he is. When he is at your house, that jumps the line too. The server works out his route from the
-time zones, around midnight in every place, so it needs no account and asks nobody.
+many gifts he has left behind and how far away he is. On a second screen the earth turns under him, past every stop he has made. When he comes
+into a city, that jumps the line: he flies past the Eiffel Tower, the Colosseum or whatever stands there, and presents come down on parachutes.
+There is a picture for each of his more than 100 stops, and for your house too.
+
+![The earth turns under Santa, then he flies into Paris, Rome and your house](docs/santa-world.gif)
+
+The server works out his route from the time zones, around midnight in every place, so it needs no account and asks nobody. Do you live by the
+sea? `"lighthouse": true` in `config.json` puts a lighthouse next to your house.
 
 Can't wait? This shows him for a moment on any day:
 
@@ -101,7 +107,7 @@ give it a sample in `app/samples.py`, and put it into the line in `app/turns.py`
 - [adsb.fi](https://adsb.fi/) for plane positions (free for personal use), [adsbdb](https://www.adsbdb.com/) and
   [VRS standing data](https://github.com/vradarserver/standing-data) for routes,
   [airline-logos](https://github.com/Jxck-S/airline-logos), [OurAirports](https://ourairports.com/data/) for the list of airports.
-- [Natural Earth](https://www.naturalearthdata.com/) for the map of the world under Santa.
+- [Natural Earth](https://www.naturalearthdata.com/) for the globe under Santa.
 - [flighty-mcp](https://github.com/LukasHaas/flighty-mcp) for how to read Flighty's database.
 - [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki (MIT, in `firmware/lib`), and the X11
   bitmap fonts in `fonts/` (their terms are at the top of each file).

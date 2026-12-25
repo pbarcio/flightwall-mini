@@ -3,13 +3,13 @@ came up) from a plain dict, so each one can be shown with live data or with samp
 import math
 import random
 import time
-from functools import lru_cache
 
 import segno
-from PIL import Image
 
+from .cities import LAMP, picture as city_picture
 from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, far_santa, house, open_book, plane, reindeer, sleigh, width, wrap
-from .world import LAND, NORTH, SOUTH
+from .globe import R, globe, spot
+from .santa import HOME
 
 TOP = W - width("12:59", SMALL) - 6     # how far the first line may go: the time is in the upper right corner of every screen
 COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -536,89 +536,154 @@ def _team(c, t):
         c.picture(img, px, py)
 
 
-SKY_ROWS = 12          # the map begins below the line with the time
+def _santa_globe(c, t, d):
+    """The earth rolls under him: first his whole trip up to now, then where he is, and lights run to where he goes next."""
+    now, trip, cx, cy = d.get("now") or time.time(), 9.0, 28, 37
+    way = []                                                  # his longitudes go on westward instead of jumping at 180
+    for lat, lon in [*d["trail"][1:], d["spot"], *([d["next"]] if d["next"] else [])]:
+        way.append((lat, lon + round((way[-1][1] - lon) / 360) * 360 if way else lon))
+    n = len(d["trail"]) - 1                                   # way[n] is where he is, before that every stop so far
+    (lat0, lon0), (lat1, lon1) = way[0], way[n]
+    p = min(1, t / trip) if n > 1 else 1
+    p = p * p * (3 - 2 * p)
+    front = lon0 + (lon1 - lon0) * p + (5 * math.sin((t - trip) * 0.7) if p == 1 and t > trip else 0)
+    lat = lat0 + (lat1 - lat0) * p + 22 * math.sin(p * 9) * 4 * p * (1 - p)      # up and down a little, as on his way
+    for i in range(26):
+        rnd = random.Random(i)
+        v = int(70 + 60 * math.sin(t * rnd.uniform(1, 3) + i))
+        c.d.point((rnd.randrange(59), rnd.randrange(H)), fill=(v, v, v))
+    ball, edge = globe(front)
+    c.img.paste(ball, (cx - R, cy - R), edge)
 
-
-@lru_cache(maxsize=1)
-def _earth():
-    img = Image.new("RGB", (W, H))
-    for y, row in enumerate(LAND):
-        for x in range(W):
-            if row >> (W - 1 - x) & 1:
-                img.putpixel((x, y + SKY_ROWS), (14, 74, 44))
-    return img
-
-
-def _on_map(places):
-    """Dots on the map. Where he crosses its edge the numbers go on instead of jumping to the other side; draw them modulo W."""
-    out = []
-    for lat, lon in places:
-        x = (lon + 180) / 360 * W
-        if out:
-            x += round((out[-1][0] - x) / W) * W
-        out.append((x, SKY_ROWS + max(0, min(len(LAND) - 1, (NORTH - lat) / (NORTH - SOUTH) * len(LAND)))))
-    return out
-
-
-def _santa_map(c, t, d):
-    """The world: first his whole trip up to now in a few seconds, then where he is and where he goes next."""
-    c.img.paste(_earth())
-    now, trip = d.get("now") or time.time(), 7.0
-    way = _on_map([*d["trail"], d["spot"], *([d["next"]] if d["next"] else [])])
-    n = len(d["trail"])                                  # way[n] is where he is, way[n + 1] what comes next
-    dot = lambda x, y, color: c.d.point((round(x) % W, round(y)), fill=color)
-
-    def at(f):
-        f = max(0, min(n, f))
-        i = min(int(f), n - 1)
-        return [way[i][k] + (way[i + 1][k] - way[i][k]) * (f - i) for k in (0, 1)]
-    f = n * min(1, t / trip) if d["phase"] != "ready" else 0
-    # every stop lights up as he passes and fades to a glimmer
-    for i in range(1, min(n, int(f) + 1)):
-        new = max(0, 1 - (f - i) / 6)
-        dot(*way[i], tuple(int(a + (b - a) * new) for a, b in zip((150, 105, 30), (255, 255, 255))))
-    hx, hy = _on_map([d["home"]])[0]
+    def dot(la, lo, color, high=1.0):
+        x, y, seen = spot(la, lo, front, high)
+        if seen:
+            c.d.point((round(cx + x), round(cy + y)), fill=color)
+        return seen
+    been = 0
+    for la, lo in way[:n]:
+        if p == 1 or lo > front - 1:
+            been += 1
+            new = max(0, 1 - (lo - front) / 25) if p < 1 else 0
+            dot(la, lo, tuple(int(a + (b - a) * new) for a, b in zip((235, 165, 45), (255, 255, 255))))
     if not d["here"]:
-        color = GREEN if d["been"] and t > trip else RED if blink(t, 1.2) else (110, 20, 20)
-        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-            dot(hx + dx, hy + dy, color)
-    if t < trip:
-        # not every zigzag, or he would only flicker: the closer to now, the closer to the real way
-        wide = 5 * (1 - t / trip)
-        near = [at(f + k * wide / 2) for k in (-2, -1, 0, 1, 2)]
-        x, y = [sum(p[k] for p in near) / 5 for k in (0, 1)]
-        ahead = at(f + wide + 1)[0] - at(f - wide - 1)[0]
-        for k in range(1, 7):
-            tail = [at(f - k * 0.5 + j * wide / 2) for j in (-2, -1, 0, 1, 2)]
-            dot(sum(p[0] for p in tail) / 5, sum(p[1] for p in tail) / 5, tuple(v // k for v in GOLD))
-    else:
-        (x, y), ahead = way[n], 0
+        x, y, seen = spot(*d["home"], front)
+        if seen:
+            color = GREEN if d["been"] and p == 1 else RED if blink(t, 1.2) else (120, 20, 20)
+            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                c.d.point((round(cx + x) + dx, round(cy + y) + dy), fill=color)
+    ahead = -1
+    if p == 1:
+        lat, ahead = lat1, (way[n + 1][1] - lon1 if d["next"] else -1)
         if d["next"]:
-            # little lights run along the way to the next place
-            (ex, ey), (sx, sy) = way[n + 1], way[n] if d["phase"] == "ready" else way[n - 1] if d["phase"] == "flying" else way[n]
-            ahead, steps = ex - sx, max(2, round(math.hypot(ex - x, ey - y) / 2))
+            steps = max(3, round(math.hypot(way[n + 1][0] - lat1, ahead) / 4))
             for k in range(1, steps + 1):
-                dot(x + (ex - x) * k / steps, y + (ey - y) * k / steps, WHITE if (k - int(t * 5)) % 4 == 0 else (95, 95, 110))
+                dot(lat1 + (way[n + 1][0] - lat1) * k / steps, lon1 + ahead * k / steps, WHITE if (k - int(t * 5)) % 4 == 0 else (110, 110, 130))
+    here = lon1 if p == 1 else front
+    # the glitter he leaves behind, around the bend of the earth
+    for k in range(1, 22):
+        fade = (1 - k / 22) * (1 if p < 1 else max(0, 1 - (t - trip) / 2))
+        if fade > 0.05:
+            rnd = random.Random(k * 7 + int(t * 8))
+            dot(lat + rnd.uniform(-3, 3), here + k * 3.4, tuple(int(v * fade) for v in rnd.choice(((255, 200, 60), (255, 255, 255), (255, 130, 60)))), 1.12)
+    x, y, _ = spot(max(-60, min(78, lat)), here, front, 1.0)
+    x, y = cx + x, cy + y
+    if p == 1:
         for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-            dot(x + dx, y + dy, RED if blink(t, 0.8) else WHITE)
+            c.d.point((round(x) + dx, round(y) + dy), fill=RED if blink(t, 0.8) else WHITE)
     team = far_santa(int(t * 3) % 2 == 0, ahead <= 0)
-    up = round(y + math.sin(t * 4) * 0.8) - team.height - 3
-    c.picture(team, max(0, min(W - team.width, round(x % W) - team.width // 2)), up if up >= SKY_ROWS - 1 else round(y) + 4)
-    if t < trip:
-        say = "Santa's trip" if n > 1 else "Santa"
+    c.picture(team, max(0, round(x) - team.width // 2), max(11, round(y + math.sin(t * 4) * 0.7) - team.height - 2))
+
+    left, room = 61, W - 62
+    if p < 1:
+        w = c.text(left, 40, str(max(1, been)), LARGE, WHITE)
+        c.text(left, 52, "stop so far" if been < 2 else "stops so far", SMALL_LIGHT, SOFT, room=room)
     else:
-        place = "Santa is here!" if d["here"] else "Getting ready" if d["phase"] == "ready" else "Merry Christmas!" if d["phase"] == "done" else f"To {d['to']['city']}" if d["phase"] == "flying" else f"In {d['at']['city']}"
-        when = "Look up!" if d["here"] else f"Leaves in {span(d['leaves'] - now)}" if d["phase"] == "ready" else f"Here at {clock(d['comes'])}" if d["been"] else f"Here in {span(d['comes'] - now)}"
-        say = (place, when)[int((t - trip) / 4) % 2]
-    c.scroll(2, 9, TOP - 2, say, _big(say, TOP - 2, SMALL, SMALL_LIGHT), AMBER if t >= trip and int((t - trip) / 4) % 2 else WHITE, (t - trip) % 4 if t >= trip else t)
+        place = ("Santa is", "here!", GREEN) if d["here"] else ("Santa is", "getting ready", WHITE) if d["phase"] == "ready" else ("Santa is", "home again", WHITE) if d["phase"] == "done" \
+            else ("On to", cap(d["to"]["city"]), WHITE) if d["phase"] == "flying" else ("Now in", cap(d["at"]["city"]), WHITE)
+        when = ("Now", "look up!", AMBER) if d["here"] else ("He leaves in", span(d["leaves"] - now), AMBER) if d["phase"] == "ready" else ("He was here", f"at {clock(d['comes'])}", GREEN) if d["been"] \
+            else ("Here in", span(d["comes"] - now), AMBER)
+        for y, (small, big, color) in ((22, place), (46, when)):
+            c.text(left, y, small, SMALL_LIGHT, SOFT, room=room)
+            c.scroll(left, y + 11, room, big, _big(big, room, SMALL, SMALL_LIGHT), color, t - trip)
     c.text(W - 1, 9, clock(now)[:-3], SMALL, WHITE, "r")
 
 
+def cap(s):
+    return s[:1].upper() + s[1:]
+
+
+def _gift(c, x, y, i, falls):
+    """A present, on a small parachute while it falls."""
+    box, tape = (((215, 35, 35), (255, 255, 255)), ((40, 140, 60), (245, 175, 40)), ((50, 110, 210), (255, 255, 255)), ((245, 175, 40), (215, 35, 35)))[i % 4]
+    if falls:
+        c.d.pieslice((x - 5, y - 13, x + 5, y - 3), 180, 360, fill=(235, 235, 240))
+        c.d.line((x - 5, y - 8, x - 1, y - 3), fill=SOFT)
+        c.d.line((x + 5, y - 8, x + 1, y - 3), fill=SOFT)
+    c.d.rectangle((x - 3, y - 2, x + 3, y + 3), fill=box)
+    c.d.line((x, y - 2, x, y + 3), fill=tape)
+    c.d.point(((x - 1, y - 3), (x + 1, y - 3)), fill=tape)
+
+
+def _santa_city(c, t, d):
+    """He comes into a city: far away behind it, then close by in front of it, and presents fall."""
+    sea = d["at"]["city"] == HOME and d.get("lighthouse")
+    img, _, snow = city_picture(HOME + " by the sea" if sea else d["at"]["city"])
+    for i in range(30):
+        rnd = random.Random(i)
+        v = int(80 + 60 * math.sin(t * rnd.uniform(1, 3) + i))
+        c.d.point((rnd.randrange(W), rnd.randrange(12, 50)), fill=(v, v, v))
+    if t < 4.6:
+        x = 134 - t * 36
+        c.picture(far_santa(int(t * 3) % 2 == 0, True), round(x), round(20 + math.sin(t * 1.4) * 5))
+        for k in range(1, 9):
+            c.d.point((round(x) + 17 + k * 2, round(23 + math.sin((t - k * 0.06) * 1.4) * 5 + (k * 7 % 3) - 1)), fill=tuple(v // k for v in GOLD))
+    if sea:                                                    # the light goes round: to the left, to us, to the right, away
+        turn = t * 1.7
+        for k in range(1, 116):
+            x, wide = LAMP[0] + round(k * math.cos(turn)), 1 + k * 0.09
+            v = (1 - k / 116) * abs(math.cos(turn))
+            c.d.line((x, LAMP[1] - wide, x, LAMP[1] + wide), fill=(int(120 * v), int(100 * v), int(40 * v)))
+    c.img.paste(img, (0, 0), img.getchannel("A"))
+    if sea and math.sin(turn) > 0.8:
+        r = 1 + (math.sin(turn) - 0.8) * 20
+        c.d.ellipse((LAMP[0] - r, LAMP[1] + 1 - r, LAMP[0] + r, LAMP[1] + 1 + r), fill=(255, 235, 170))
+    if snow:
+        _snow(c, t, 45, 200)
+    speed, starts = 46, 4.4
+    lead = -8 + (t - starts) * speed
+    high = lambda x: 45 - 14 * math.sin(math.pi * max(0, min(1, (x + 20) / (W + 40))))
+    for i, gx in enumerate((22, 48, 82, 108)):
+        since = t - starts - (gx + 8 + 47) / speed                 # when the sleigh is over that place
+        if since > 0:
+            y = high(gx) + 6 + since * 13
+            _gift(c, round(gx + math.sin(since * 3 + i) * 2 * (y < 54)), round(min(54, y)), i, y < 54)
+    if starts < t and lead < W + 70:
+        spots = [(lead - gap, high(lead - gap) + math.sin(t * 5 - k * 0.9) * 1.2, k) for k, gap in enumerate((0, 14, 28, 47))]
+        for i in range(14):
+            rnd = random.Random(i)
+            age = (t * 0.9 + i / 14) % 1
+            x = lead - 57 - age * 34
+            c.d.point((x, high(x) + 3 + rnd.uniform(-4, 4) + age * 5), fill=tuple(int(n * (1 - age)) for n in rnd.choice(((255, 200, 60), (255, 255, 255), (255, 120, 60)))))
+        c.d.line([(x, y) for x, y, _ in spots], fill=(150, 105, 40))
+        for x, y, k in reversed(spots):
+            one = sleigh(False) if k == 3 else reindeer(int(t * 6 + k) % 2, **({"nose": (255, 30, 30)} if k == 0 else {}))
+            left, up = round(x - one.width / 2), round(y - one.height / 2)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):           # a dark edge, so that they stand out from the walls behind them
+                c.img.paste((0, 0, 0), (left + dx, up + dy), one.getchannel("A"))
+            c.picture(one, left, up)
+    say, color = (cap(d["at"]["city"]), WHITE) if t < 8.8 else ("Ho ho ho!", AMBER)
+    c.text(2, 9, say, _big(say, TOP - 2, SMALL, SMALL_LIGHT), color, room=TOP - 2)
+    c.text(W - 1, 9, clock(d.get("now") or time.time())[:-3], SMALL, WHITE, "r")
+
+
 def santa(c, t, d, logos):
-    """Christmas Eve, two screens. He flies around the screen, and in the middle it says where he is and when he is here. The other one is a map."""
+    """Christmas Eve. He flies around the screen, and in the middle it says where he is and when he is here. The other views: the globe, and a city he comes into."""
     c.moving = True
-    if d.get("view") == "map":
-        return _santa_map(c, t, d)
+    if d.get("view") == "globe":
+        return _santa_globe(c, t, d)
+    if d.get("view") == "city" and city_picture(d["at"]["city"]):
+        return _santa_city(c, t, d)
     now, phase, here = d.get("now") or time.time(), d["phase"], d["here"]
     _snow(c, t, 80, 230)
     # what is on the ground already

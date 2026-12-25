@@ -416,7 +416,8 @@ class InTurn(unittest.TestCase):
                 c = Canvas(); scenes.draw("santa", c, t, w.screens("santa")[0].data, None); return c.img
             self.assertEqual([morning(t).getpixel((45, 57)) for t in (1.1, 1.6)], [(255, 0, 0), (0, 0, 255)])
             w.settings["order"] = ["santa"]; w.clock, w.now = back - 30, None; seen = [x[1] for x in go(120) if x[0] == "santa"]; self.assertEqual((seen[0], seen[-1]), ("", "morning")); self.assertEqual(seen.count("morning"), 1)
-            w.clock = back + 600
+            w.clock = back + 600; red.save(os.path.join(server.DATA, "house-morning.png"), save_all=True, append_images=[blue], duration=100, blend=0)      # as fast as the picture says
+            self.assertEqual([morning(t).getpixel((45, 57)) for t in (1.05, 1.15, 1.25)], [(255, 0, 0), (0, 0, 255), (255, 0, 0)]); os.utime(os.path.join(server.DATA, "house-morning.png"), (1, 1)); w.now = None
             blue.save(os.path.join(server.DATA, "house-morning.png")); self.assertEqual(morning(1.1).getpixel((45, 57)), (0, 0, 255))
             os.remove(os.path.join(server.DATA, "house-morning.png")); w.clock = time.mktime((2026, 12, 26, 0, 1, 0, 0, 0, -1)); self.assertEqual(w.screens("santa"), [])
             w.clock = next(s for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == santa.HOME)[0] + 5; self.assertEqual(look(1.1)[0], (255, 0, 0))

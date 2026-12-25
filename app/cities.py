@@ -564,19 +564,19 @@ def picture(name):
 
 @lru_cache(maxsize=2)
 def own_house(path, changed, sea):
-    """Your own house instead of ours, from a picture of 128 x 64 dots with nothing around it. An animated one moves: twice a second the next picture."""
+    """Your own house instead of ours, from a picture of 128 x 64 dots with nothing around it, as (picture, seconds). An animated one moves as fast as it says, or twice a second."""
     try:
         with Image.open(path) as f:
-            houses = [i.convert("RGBA").resize((W, H), Image.Resampling.NEAREST) for i in ImageSequence.Iterator(f)]
+            houses = [(i.convert("RGBA").resize((W, H), Image.Resampling.NEAREST), (i.info.get("duration") or 500) / 1000) for i in ImageSequence.Iterator(f)]
     except (OSError, ValueError, SyntaxError):
         return []                              # it can't be read: he comes to our house
     out = []
-    for house in houses:
+    for house, seconds in houses:
         pen = Pen()
         pen.r(SNOW, 0, G + 1, W, H)
         pen.windows(0, G + 2, W, H, tuple(min(255, v + 45) for v in SNOW), 5, 2, 0.35)
         if sea:
             _shore(pen)
         pen.img.alpha_composite(house)
-        out.append(pen.img)
+        out.append((pen.img, seconds))
     return out

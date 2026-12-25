@@ -690,7 +690,11 @@ def _santa_city(c, t, d):
     house = city == HOME and (morning and d.get("morning") or d.get("house"))
     own = house and own_house(*house, sea)
     if own:
-        img = own[int(t * 2) % len(own)]
+        at = t % sum(s for _, s in own)
+        for img, seconds in own:
+            at -= seconds
+            if at < 0:
+                break
     for i in range(30):
         rnd = random.Random(i)
         v = int(80 + 60 * math.sin(t * rnd.uniform(1, 3) + i))

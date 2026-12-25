@@ -64,10 +64,11 @@ There is a moving picture for each of his more than 100 stops, and for your hous
 The server works out his route from the time zones, around midnight in every place, so it needs no account and asks nobody. Do you live by the
 sea? `"lighthouse": true` in `config.json` puts a lighthouse next to your house. And he can come to your real house: paint it as a PNG of
 128×64 dots with a transparent background (the ground begins at row 58, the lighthouse needs the last 24 dots on the right) and save it as
-`house.png` in the data folder. With two or more pictures in it (an animated PNG), the lights on your roof can blink.
+`house.png` in the data folder. An animated PNG moves at its own speed, so the lights on your
+roof can blink.
 
 When he is back at the North Pole, the wall shows your house and "Merry Christmas!" for the rest of the day. A `house-morning.png` next to the
-other one can look different: put your cat in the window.
+other one can look different: put your cat in the window, or have a snowball fight in the yard.
 
 Can't wait? This shows him for a moment on any day:
 

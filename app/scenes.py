@@ -545,9 +545,8 @@ def santa(c, t, d, logos):
         note = ("LOOK UP!", AMBER if blink(t, 0.8) else FAINT)
     else:
         say = "Getting ready" if phase == "ready" else "Merry Christmas!" if phase == "done" else f"On to {d['to']['city']}" if phase == "flying" else f"Now in {d['at']['city']}"
-        late = time.localtime(now).tm_hour >= 20 or time.localtime(now).tm_hour < 5
         line, color = (f"He was here at {clock(d['comes'])}", GREEN) if d["been"] else (f"Leaves in {span(d['leaves'] - now)}", AMBER) if phase == "ready" \
-            else ("Time for bed!", GREEN) if late and t % 8 > 5 else (f"Here in {span(d['comes'] - now)}", AMBER)
+            else (f"Here in {span(d['comes'] - now)}", AMBER)
         notes = ["Packing the sleigh"] if phase == "ready" else [f"{d['gifts']:,} gifts", *([f"{d['miles']:,.0f} mi from here"] if phase in ("there", "flying") else [])]
         note = (notes[int(t / 5) % len(notes)], SOFT)
     for y, (text, name, ink) in zip((28, 38, 47), ((say, _big(say, W - 8, SEMI, SMALL), WHITE), (line, _big(line, W - 6, SMALL, SMALL_LIGHT), color), (note[0], SMALL_LIGHT, note[1]))):

@@ -54,8 +54,8 @@ class Wall:
         self.held = None           # the one that news pushed aside
         self.line = Line()
         self.queue = []            # samples asked for on the page
-        self.last_img = Image.new("RGB", (W, H))
-        self.from_img = None
+        self.last = None           # what was drawn: the scene, when it began, its data
+        self.before = None         # the same of the screen before, which goes on moving until it is out of sight
         self.started, self.drawn = time.monotonic(), 0      # when a picture was last drawn without trouble
 
     @staticmethod
@@ -83,7 +83,8 @@ class Wall:
         person = lambda p: f"{p['who']} {p['number']} {p['day']}"
         if key == "santa":
             d = self.santa()
-            return [one("", d), one("globe", {**d, "view": "globe"}, max(stay, 20))] if d else []       # the globe needs a moment for his trip
+            city = [one("city", {**d, "view": "city"}, 13)] if d and d["phase"] == "there" else []      # as long as he is there
+            return [one("", d), one("globe", {**d, "view": "globe"}, max(stay, 20)), *city] if d else []       # the globe needs a moment for his trip
         if key == "overhead":
             return [one(p["hex"], p) for p in s.planes[:6]]
         if key == "playing":
@@ -131,7 +132,7 @@ class Wall:
     def pick(self, now):
         if self.queue:
             scene, d = self.queue.pop(0)
-            return Screen(scene, "", d, 9, "sample")
+            return Screen(scene, "", d, 13 if d.get("view") else 9, "sample")
         if self.off():
             return Screen("home", "", self.weather(), 10)       # for the page only. Nobody is asked anything now, so there is nothing else to tell
         news = self.news(now)
@@ -213,6 +214,11 @@ class Wall:
     def snows(self):
         return self.settings["snow"] and time.localtime(time.time()).tm_mon in (12, 1, 2)
 
+    def draw(self, key, began, data):
+        c = Canvas()
+        scenes.draw(key, c, time.time() - began, data, self.logos)
+        return c.img
+
     async def step(self):
         now, on = time.time(), self.now
         d = self.settings["show"]["santa"] and self.santa()
@@ -232,23 +238,26 @@ class Wall:
                 await self.ready(nxt.data)
                 nxt.came = time.time()
                 nxt.began, nxt.until = nxt.came - nxt.began, nxt.came + nxt.seconds
-                self.from_img, self.now = self.last_img, nxt
+                self.before, self.now = self.last, nxt
             await self.tell()
         s = self.now
-        c, t = Canvas(), time.time() - s.came
-        scenes.draw(s.key, c, time.time() - s.began, s.data if s.kind == "sample" else self.fresh(s), self.logos)
-        img = c.img
-        if self.from_img and t < LASTS and s.key != "doorbell" and self.snows():
-            img = snowfall(self.from_img, img, t, int(s.came))
-        elif t < 0.45 and self.from_img:
+        t, snow = time.time() - s.came, s.key != "doorbell" and self.snows()
+        this = (s.key, s.began, s.data if s.kind == "sample" else self.fresh(s))
+        img = self.draw(*this)
+        self.last = this
+        if self.before and t < (LASTS if snow else 0.45):
+            old = self.draw(*self.before)
+        else:
+            old = self.before = None
+        if old and snow:
+            img = snowfall(old, img, t, int(s.came))
+        elif old:
             # the new screen pushes the old one up
             edge = int(H * scenes.ease(t / 0.45))
             both = Image.new("RGB", (W, H))
-            both.paste(self.from_img, (0, -edge))
+            both.paste(old, (0, -edge))
             both.paste(img, (0, H - edge))
             img = both
-        else:
-            self.last_img = img
         raw = rgb565(img)
         if raw != self.frame:
             self.frame = raw

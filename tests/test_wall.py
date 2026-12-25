@@ -275,7 +275,9 @@ class InTurn(unittest.TestCase):
         old, server.DATA = server.DATA, d
         self.addCleanup(setattr, server, "DATA", old)
         json.dump({"lat": 42.37, "lon": -70.97, "airport": BOS}, open(d + "/config.json", "w")); json.dump(settings, open(d + "/settings.json", "w"))
-        w = server.Wall(); w.clock = 1e6
+        w = server.Wall(); w.clock = 1e6; w.drew = []; draw = w.draw
+        def drew(key, began, data): w.drew.append((key, w.clock - began)); return draw(key, began, data)
+        w.draw = drew
         async def ready(data): pass
         w.ready = ready
         real = time.time
@@ -366,7 +368,9 @@ class InTurn(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             w, go = self.wall(d, stay=10); since = next(s[0] for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == "Paris"); w.clock = since
             seen = go(120); self.assertEqual([s for s in seen if s[2] == "n"], [("santa", "", "n", 13)])
-            seen = [s for s in seen if s[0] == "santa" and s[2] == "l"]; self.assertEqual([s[1] for s in seen[:4]], ["", "globe", "", "globe"]); self.assertEqual(seen[1][3], 20)
+            seen = [s for s in seen if s[0] == "santa" and s[2] == "l"]; self.assertEqual([s[1] for s in seen[:6]], ["", "globe", "city"] * 2); self.assertEqual([s[3] for s in seen[:3]], [10, 20, 13])
+            # on his way to the next place there is no city to show
+            w.clock = next(s[1] for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == "Paris") + 5; w.now = None; self.assertEqual([s.id for s in w.screens("santa")], ["", "globe"])
 
     def test_santa_comes_into_every_city(self):
         from app import cities, santa
@@ -393,11 +397,12 @@ class InTurn(unittest.TestCase):
         olds, news = zip(*[(count(i, (200, 0, 0)), count(i, (0, 0, 200))) for i in (snow.snowfall(red, blue, t / 12, 5) for t in range(40))])
         self.assertGreater(olds[0], W * H * .97); self.assertEqual((olds[-1], news[0], news[-1]), (0, 0, W * H)); self.assertEqual(max(i for i, n in enumerate(olds) if n), 16, olds)
         with tempfile.TemporaryDirectory() as d:
-            w, go = self.wall(d, order=["home", "santa"], stay=10, show={"airport": False}); from app.draw import rgb565
+            w, go = self.wall(d, order=["home", "santa"], stay=10, show={"airport": False})
             def change(when, **settings):
-                w.clock, w.now = time.mktime(when + (0, 0, -1)), None; w.settings.update(settings); go(5); w.state.alert("started", {"who": "Ann", "title": "Dune"}, 9); go(2); return w.frame != rgb565(w.last_img)
+                w.clock, w.now, w.held = time.mktime(when + (0, 0, -1)), None, None; w.settings.update(settings); go(5); w.state.alert("started", {"who": "Ann", "title": "Dune"}, 9); w.drew.clear(); go(4); return [t for k, t in w.drew if k == "home"]
             july, january = (2026, 7, 4, 12, 0, 0), (2027, 1, 20, 12, 0, 0)
-            self.assertEqual([change(january), change(july), change(january, snow=False)], [True, False, False])
+            # the old screen goes on moving until the snow is over it; without snow it is gone in half a second
+            self.assertEqual([change(january), change(july), change(january, snow=False)], [[5 + i / 4 for i in range(10)], [5, 5.25], [5, 5.25]])
 
     def test_nobody_is_asked_while_the_wall_is_off(self):
         with tempfile.TemporaryDirectory() as d:

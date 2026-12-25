@@ -130,7 +130,7 @@ class Pen:
         for x in range(W):
             m = y + math.sin(x / 11) * 5 + math.sin(x / 5 + 1) * 2
             for k in range(9):
-                self.o((0, int(120 - k * 12), int(60 + k * 8)), x, m + k) if (x + k) % 2 else None
+                self.o((0, int(150 - k * 15), int(70 + k * 8)), x, m + k) if (x + k) % 2 and m + k >= 13 else None      # not into the name
 
     def hut(self, x, c=SAND):                             # with a roof of palm leaves
         self.r(WOOD, x - 6, G - 7, x + 6, G)
@@ -391,7 +391,7 @@ def _(p): p.volcano(70, 92, 33, (105, 70, 55)); p.e(SAND, 70, 54, 140, 66); p.sh
 # ---- the Americas ----
 
 @city(SNOW, "Greenland", snow=True)
-def _(p): p.light(14); p.p(SNOW, 70, G, 80, 38, 92, 44, 104, 32, 122, 46, 127, G); p.p((120, 160, 210), 104, 32, 108, G, 127, G, 122, 46); [p.r(c, x, 48, x + 10, G) or p.p(DARK, x - 1, 48, x + 11, 48, x + 5, 41) or p.o(LIT, x + 3, 52, x + 7, 52) for x, c in ((6, RED), (20, GOLD))]; p.e(WHITE, 42, 44, 66, 56); p.e(WHITE, 60, 40, 72, 50); p.p(WHITE, 70, 44, 76, 47, 70, 50); [p.r(WHITE, x, 52, x + 3, G) for x in (43, 49, 57, 62)]; p.o(NIGHT, 68, 44, 76, 47); p.o(WHITE, 62, 39, 67, 39)
+def _(p): p.light(17); p.p(SNOW, 82, G, 90, 40, 98, 45, 108, 32, 123, 46, 127, G); p.p((120, 160, 210), 108, 32, 111, G, 127, G, 123, 46); p.p((120, 160, 210), 90, 40, 92, G, 98, G, 98, 45); [p.r(c, x, 48, x + 10, G) or p.p(DARK, x - 1, 48, x + 11, 48, x + 5, 41) or p.o(LIT, x + 3, 52, x + 7, 52) for x, c in ((6, RED), (20, GOLD))]; [p.r((165, 172, 188), x, 50, x + 3, G) for x in (43, 56)]; p.e(WHITE, 38, 43, 62, 55); p.p(WHITE, 54, 44, 64, 41, 66, 50, 58, 54); [p.r(WHITE, x, 50, x + 3, G) or p.r(WHITE, x, 57, x + 4, G) for x in (39, 52)]; p.e(WHITE, 60, 40, 70, 49); p.r(WHITE, 69, 44, 74, 47); p.r(WHITE, 61, 39, 62, 40); p.r(WHITE, 66, 39, 67, 40); p.r(NIGHT, 74, 44, 75, 45); p.o(NIGHT, 67, 43); p.l((165, 172, 188), 70, 47, 73, 47); p.o(WHITE, 37, 47)
 @city(SEA, "Rio")
 def _(p): p.e(PINE, 82, 28, 114, 90); p.e((25, 80, 45), 104, 42, 140, 90); p.p(PINE, 4, G, 40, 34, 48, 33, 88, G); p.r(WHITE, 42, 20, 46, 34); p.r(WHITE, 32, 20, 56, 22); p.e(WHITE, 42, 14, 46, 19); p.r(GREY, 41, 32, 47, 35); p.l(GREY, 98, 28, 127, 40); p.r(RED, 110, 33, 115, 36); p.town(4, 84, 2, 6); p.palm(122, 20, -2)
 @city(GREY, "Sao Paulo")

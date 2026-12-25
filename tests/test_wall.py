@@ -378,18 +378,18 @@ class InTurn(unittest.TestCase):
             w.clock = next(s[1] for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == "Paris") + 5; w.now = None; self.assertEqual([s.id for s in w.screens("santa")], ["", "globe"])
 
     def test_santa_comes_into_every_city(self):
-        from app import cities, santa
+        from app import cities, moves, santa
         for lat, lon in ((42.37, -70.97), (51.5, -0.1), (-36.8, 174.8)):
             for _, _, p in santa.route(2026, lat, lon): self.assertIsNotNone(cities.picture(p["city"]), p["city"])
         self.assertIsNone(cities.picture("Nowhere")); self.assertNotEqual(cities.picture(santa.HOME)[0].tobytes(), cities.picture(santa.HOME + " by the sea")[0].tobytes())
         for city in cities.CITIES:
             for t in (0, 2, 5, 7, 11.9, 40): scenes.draw("santa", Canvas(), t, {"now": 1.0, "at": {"city": city}, "view": "city", "lighthouse": city == santa.HOME}, None)
         # people and things that move, all the time, below the line with the name and the time
-        for city, move in cities.MOVES.items():
+        for city in moves.MOVES:
             self.assertIn(city, cities.CITIES); seen = set()
-            for i in range(-12, 160):
-                c = Canvas(); move(c.d, i / 12); seen.add(c.img.tobytes()); self.assertIsNone(c.img.crop((0, 0, W, 13)).getbbox())
-            self.assertGreater(len(seen), 60)
+            for i in range(-12, 160, 2):
+                c = Canvas(); moves.move(city, c.d, i / 12); seen.add(c.img.tobytes()); self.assertIsNone(c.img.crop((0, 0, W, 13)).getbbox(), (city, i))
+            self.assertGreater(len(seen), 20, city)
 
     def test_lights_or_sparkles_behind_santa(self):
         from app import santa

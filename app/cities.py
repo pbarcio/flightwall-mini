@@ -18,9 +18,9 @@ LAMP = (116, 19)                           # the light of the lighthouse at your
 
 
 class Pen:
-    def __init__(self):
-        self.img = Image.new("RGBA", (W, H))
-        self.d = ImageDraw.Draw(self.img)
+    def __init__(self, over=None):                        # a sheet of its own, or straight onto what is there
+        self.img = None if over else Image.new("RGBA", (W, H))
+        self.d = over or ImageDraw.Draw(self.img)
         self.rnd = random.Random(7)
 
     def p(self, c, *xy):                                  # a shape from its corners
@@ -113,10 +113,10 @@ class Pen:
         self.r(c, x - w - 1, top + 10, x + w + 1, top + 10)
         self.o(tip, x, top)
 
-    def ship(self, x, sail=WHITE, hull=RED):
-        self.p(hull, x - 7, G - 2, x + 7, G - 2, x + 4, G + 1, x - 4, G + 1)
-        self.p(sail, x - 1, G - 4, x - 1, G - 18, x - 7, G - 4)
-        self.p(sail, x + 1, G - 4, x + 1, G - 14, x + 6, G - 4)
+    def ship(self, x, sail=WHITE, hull=RED, y=G):
+        self.p(hull, x - 7, y - 2, x + 7, y - 2, x + 4, y + 1, x - 4, y + 1)
+        self.p(sail, x - 1, y - 4, x - 1, y - 18, x - 7, y - 4)
+        self.p(sail, x + 1, y - 4, x + 1, y - 14, x + 6, y - 4)
 
     def columns(self, c, x0, x1, top, low, n):
         for i in range(n):
@@ -437,7 +437,7 @@ def _(p): p.light(17); p.p(SNOW, 82, G, 90, 40, 98, 45, 108, 32, 123, 46, 127, G
 def _(p):                                                 # Christ on his mountain, and the cable car to the Sugarloaf
     p.e(PINE, 82, 28, 114, 90); p.e((25, 80, 45), 104, 42, 140, 90); p.p(PINE, 0, G, 14, 48, 38, 35, 50, 35, 66, 46, 86, G); p.town(0, 80, 4, 9)
     p.r(GREY, 40, 32, 48, 36); p.p(WHITE, 40, 32, 41, 22, 47, 22, 48, 32); p.p(WHITE, 28, 18, 60, 18, 60, 20, 49, 24, 39, 24, 28, 20); p.e(WHITE, 42, 12, 46, 18); p.l(SHADE, 43, 25, 42, 31); p.l(SHADE, 46, 25, 47, 31); p.l(SHADE, 30, 20, 39, 23); p.l(SHADE, 58, 20, 49, 23); p.l(SHADE, 43, 19, 45, 19)
-    p.l(GREY, 98, 28, 127, 42); p.r(RED, 109, 34, 115, 38); p.o(LIT, 110, 36, 112, 36, 114, 36); p.l(GREY, 112, 34, 112, 35)
+    p.l(GREY, 98, 28, 127, 42)
 @city(GREY, "Sao Paulo")
 def _(p): p.town(0, 44, 14, 34); p.town(88, 127, 14, 36); p.l(GOLD, 58, G, 72, 14, w=2); p.l(GOLD, 74, G, 60, 14, w=2); [p.l(GOLD, 61 + k, 16 + k * 4, 30 - k * 2 + 6 * k, 50) or p.l(GOLD, 71 - k, 16 + k * 4, 102 - 4 * k, 50) for k in range(6)]; p.r(GREY, 20, 50, 112, 51)
 @city(SNOW, "Antarctica", snow=True)
@@ -454,7 +454,7 @@ def _(p): p.peak(16, 60, 36); p.peak(50, 60, 44); p.peak(92, 70, 40); p.peak(122
 @city(SEA, "Newfoundland", snow=True)
 def _(p): p.p(ROCK, 0, G, 0, 46, 46, 44, 60, G); p.r(WHITE, 16, 32, 36, 46); p.p(RED, 14, 32, 38, 32, 32, 26, 20, 26); p.r(WHITE, 23, 20, 29, 26); p.r(LIT, 24, 17, 28, 20); p.p(RED, 22, 17, 30, 17, 26, 12); p.o(LIT, 20, 37, 26, 37, 32, 37); p.p(SNOW, 74, G, 84, 34, 92, 40, 100, 24, 114, 44, 120, G); p.p((120, 170, 220), 100, 24, 98, G, 120, G, 114, 44)
 @city(SEA, "Halifax", snow=True)
-def _(p): p.p(ROCK, 60, G, 70, 50, 118, 48, 127, 54, 127, G); p.img.alpha_composite(_moved(lambda q: q.lighthouse(94, 28, WHITE), -8)); p.ship(26, WHITE, RED); p.ship(48, GOLD, GREEN)
+def _(p): p.p(ROCK, 60, G, 70, 50, 118, 48, 127, 54, 127, G); p.img.alpha_composite(_moved(lambda q: q.lighthouse(94, 28, WHITE, False), -8))
 def _moved(f, dy, dx=0):
     q = Pen(); f(q); out = Image.new("RGBA", (W, H)); out.paste(q.img, (dx, dy)); return out
 @city(SEA, "Bermuda")
@@ -462,7 +462,7 @@ def _(p): p.e(SAND, -10, 53, 137, 70); [p.r(c, x, 42, x + 20, G) or p.p(WHITE, x
 @city(SEA, "San Juan")
 def _(p): p.p(STONE, 0, G, 0, 40, 84, 40, 92, G); p.r(SAND, 0, 38, 86, 40); p.r(STONE, 76, 26, 88, 42); p.half(STONE, 82, 26, 6, 8); p.r(NIGHT, 81, 30, 83, 35); p.o(GOLD, 82, 17); [p.r(c, x, 26, x + 9, 38) or p.windows(x + 2, 29, x + 7, 34, LIT, 4, 4, 1) for x, c in ((8, PINK), (18, BLUE), (28, GOLD), (38, AQUA), (48, ORANGE))]; p.palm(112, 32, -4)
 @city(GREEN, "Caracas")
-def _(p): p.p(PINE, 0, 40, 30, 24, 64, 18, 96, 26, 127, 34, 127, G, 0, G); p.town(0, 127, 6, 16); [p.block(x, 11, 26, STEEL, .7) for x in (56, 71)]; p.l(GREY, 0, 34, 64, 16); p.r(RED, 28, 27, 34, 30)
+def _(p): p.p(PINE, 0, 40, 30, 24, 64, 18, 96, 26, 127, 34, 127, G, 0, G); p.town(0, 127, 6, 16); [p.block(x, 11, 26, STEEL, .7) for x in (56, 71)]; p.l(GREY, 0, 34, 64, 16)
 @city(GREY, "New York", snow=True)
 def _(p):
     p.town(34, 127, 12, 28); p.block(70, 14, 32, GREY); p.block(73, 8, 24, GREY); p.r(GREY, 75, 19, 78, 24); p.l(WHITE, 77, 12, 77, 19); p.r(STEEL, 100, 28, 109, G); p.windows(102, 30, 108, 55, some=.7); p.p(WHITE, 100, 28, 109, 28, 105, 14); p.l(STEEL, 102, 25, 107, 25); p.l(STEEL, 103, 21, 106, 21)
@@ -483,7 +483,7 @@ def _(p): [p.r(c, x, y, x + 22, G) or p.r(WHITE, x + 9, y - 6, x + 13, G) or p.w
 @city(SEA, "Toronto", snow=True)
 def _(p): p.town(0, 46, 10, 26); p.town(98, 127, 10, 22); p.p(GREY, 60, G, 63, 28, 65, 28, 68, G); p.p(WHITE, 57, 26, 71, 26, 68, 31, 60, 31); p.r(RED, 57, 27, 71, 27); p.l(WHITE, 64, 12, 64, 26); p.half(WHITE, 86, 57, 14, 13); [p.a(GREY, 86 - r, 57 - 13, 86 + r, 57 + 13) for r in (5, 10)]
 @city(GREEN, "Bogota")
-def _(p): p.p(PINE, 0, G, 0, 44, 34, 34, 64, 20, 98, 38, 127, 34, 127, G); p.r(WHITE, 56, 14, 72, 24); p.r(WHITE, 60, 11, 64, 14); p.p(BRICK, 65, 14, 73, 14, 71, 11); p.r(NIGHT, 62, 19, 65, 24); p.town(0, 127, 4, 12, (95, 55, 45)); p.l(GREY, 66, 23, 110, 48); p.r(RED, 86, 35, 92, 39)
+def _(p): p.p(PINE, 0, G, 0, 44, 34, 34, 64, 20, 98, 38, 127, 34, 127, G); p.r(WHITE, 56, 14, 72, 24); p.r(WHITE, 60, 11, 64, 14); p.p(BRICK, 65, 14, 73, 14, 71, 11); p.r(NIGHT, 62, 19, 65, 24); p.town(0, 127, 4, 12, (95, 55, 45)); p.l(GREY, 66, 23, 110, 48)
 @city(SAND, "Lima")
 def _(p): p.peak(22, 66, 36); p.peak(100, 80, 42); _llama(p, 58)
 def _llama(p, x): c = (225, 210, 185); p.e(c, x - 14, 36, x + 10, 50); [p.r(c, x + dx, 46, x + dx + 2, G) for dx in (-12, -7, 2, 7)]; p.l(c, x + 7, 42, x + 11, 24, w=5); p.e(c, x + 8, 18, x + 20, 26); p.l(c, x + 10, 14, x + 10, 19, w=2); p.l(c, x + 13, 14, x + 13, 19); p.o(NIGHT, x + 14, 21, x + 19, 23); p.r(RED, x - 8, 35, x + 2, 42); p.l(GOLD, x - 8, 38, x + 2, 38); p.l(BLUE, x - 8, 40, x + 2, 40); p.l(RED, x + 8, 32, x + 12, 32, w=2); p.e(c, x - 17, 37, x - 11, 42)
@@ -494,11 +494,11 @@ def _(p): p.town(80, 127, 12, 30); p.a((190, 200, 215), 12, 34, 76, 80, 185, 296
 @city(SNOW, "Calgary", snow=True)
 def _(p): p.peak(16, 60, 36); p.peak(48, 56, 28); p.peak(116, 60, 34); p.town(54, 118, 8, 20); p.p(WHITE, 78, G, 80, 26, 82, 26, 84, G); p.p(RED, 74, 26, 88, 26, 86, 20, 76, 20); p.r(LIT, 75, 23, 87, 23); p.l(WHITE, 81, 13, 81, 20); p.p(WHITE, 14, G, 16, 46, 30, 51, 44, 46, 46, G); p.l(RED, 16, 46, 30, 51, 44, 46)
 @city(GREY, "Houston")
-def _(p): p.town(80, 127, 12, 28); p.p(WHITE, 36, 54, 36, 26, 40, 14, 44, 26, 44, 54); p.r(NIGHT, 36, 34, 44, 36); p.r(NIGHT, 36, 46, 39, 50); p.p(WHITE, 36, 46, 30, 56, 36, 54); p.p(WHITE, 44, 46, 50, 56, 44, 54); p.p(ORANGE, 37, 55, 43, 55, 40, 61); p.r(RED, 54, 20, 58, G); [p.l(RED, 54, y, 58, y + 5) for y in range(20, 54, 6)]; p.l(RED, 45, 28, 54, 28); p.e(WHITE, 8, 36, 20, 47); p.e(BLUE, 11, 39, 18, 44); p.r(WHITE, 9, 47, 19, 54); p.r(WHITE, 9, 54, 12, G); p.r(WHITE, 16, 54, 19, G); p.l(WHITE, 20, 48, 24, 43, w=2)
+def _(p): p.town(80, 127, 12, 28); p.p(WHITE, 36, 54, 36, 26, 40, 14, 44, 26, 44, 54); p.r(NIGHT, 36, 34, 44, 36); p.r(NIGHT, 36, 46, 39, 50); p.p(WHITE, 36, 46, 30, 56, 36, 54); p.p(WHITE, 44, 46, 50, 56, 44, 54); p.p(ORANGE, 37, 55, 43, 55, 40, 61); p.r(RED, 54, 20, 58, G); [p.l(RED, 54, y, 58, y + 5) for y in range(20, 54, 6)]; p.l(RED, 45, 28, 54, 28); p.e(WHITE, 8, 36, 20, 47); p.e(BLUE, 11, 39, 18, 44); p.r(WHITE, 9, 47, 19, 54); p.r(WHITE, 9, 54, 12, G); p.r(WHITE, 16, 54, 19, G)
 @city(SEA, "New Orleans")
 def _(p):
     p.r(WHITE, 14, 46, 98, 55); p.r(WHITE, 20, 37, 90, 44); p.r(WHITE, 34, 30, 70, 35); [p.l(RED, x0, y, x1, y) for x0, x1, y in ((12, 100, 45), (18, 92, 36), (32, 72, 29), (12, 100, 56))]; p.windows(18, 50, 94, 50, LIT, 5, 3, 1); p.windows(24, 41, 86, 41, LIT, 5, 3, 1); p.windows(38, 33, 66, 33, LIT, 5, 3, 1)
-    [p.r(DARK, x, 14, x + 3, 29) or p.o(ORANGE, x + 1, 13) for x in (40, 50)]; p.e(RED, 94, 36, 120, 60); p.e(NIGHT, 98, 40, 116, 56); [p.l(RED, 107, 48, 107 + math.cos(a) * 12, 48 + math.sin(a) * 11) for a in [k * math.pi / 4 for k in range(8)]]
+    [p.r(DARK, x, 18, x + 3, 29) for x in (40, 50)]; p.e(RED, 94, 36, 120, 60); p.e(NIGHT, 98, 40, 116, 56)
 @city(GREEN, "Mexico City")
 def _(p): [p.r(STONE, 14 + i * 5, 52 - i * 6, 70 - i * 5, G - i * 6) for i in range(5)]; p.r(SAND, 38, 28, 46, G); p.r(BRICK, 36, 22, 48, 28); p.town(74, 127, 6, 18); p.r(STONE, 88, 50, 108, G); p.r(STONE, 96, 26, 100, 50); p.p(GOLD, 98, 12, 96, 25, 100, 25); p.p(GOLD, 98, 17, 90, 13, 94, 21); p.p(GOLD, 98, 17, 106, 13, 102, 21); p.e(GOLD, 96, 11, 100, 15)
 @city(SNOW, "Denver", snow=True)
@@ -515,7 +515,7 @@ def _(p):
 @city(SNOW, "Salt Lake City", snow=True)
 def _(p): p.peak(16, 64, 38); p.peak(108, 72, 42); p.r(WHITE, 38, 36, 90, G); p.windows(48, 41, 80, 54, LIT, 5, 6, 1); [p.r(WHITE, x - 3, y + 10, x + 3, G) or p.p(WHITE, x - 3, y + 10, x + 3, y + 10, x, y) for x, y in ((40, 20), (50, 14), (60, 22), (70, 22), (80, 17), (90, 22))]; [p.r(SHADE, x, 36, x + 2, G) for x in (44, 54, 64, 74, 84)]; [p.r(LIT, x, y, x, y + 3) for x in (40, 50, 60, 70, 80, 90) for y in (36, 43, 50)]; p.r(SHADE, 37, 41, 93, 41); p.o(GOLD, 50, 13, 50, 12, 51, 12)
 @city(SEA, "Vancouver", snow=True)
-def _(p): p.peak(20, 60, 38, (50, 75, 85)); p.peak(62, 64, 44, (50, 75, 85)); p.peak(106, 66, 38, (50, 75, 85)); p.town(0, 52, 8, 20, (55, 85, 95)); p.r(GREY, 50, 53, 124, G); [p.p(WHITE, x, 52, x + 6, 36, x + 9, 44, x + 13, 52) for x in (54, 67, 80, 93, 106)]; p.windows(54, 55, 120, 55, LIT, 4, 3, 1)
+def _(p): p.peak(20, 60, 38, (50, 75, 85)); p.peak(62, 64, 44, (50, 75, 85)); p.peak(106, 66, 38, (50, 75, 85)); p.r(GREY, 50, 53, 124, G); [p.p(WHITE, x, 52, x + 6, 36, x + 9, 44, x + 13, 52) for x in (54, 67, 80, 93, 106)]; p.windows(54, 55, 120, 55, LIT, 4, 3, 1)
 @city(SEA, "Seattle", snow=True)
 def _(p): p.peak(98, 80, 36, (85, 95, 130), .6); p.town(0, 44, 10, 26); p.town(76, 127, 5, 12); p.l(WHITE, 54, G, 58, 36, 56, 24, w=1); p.l(WHITE, 66, G, 62, 36, 64, 24, w=1); p.r(WHITE, 59, 24, 61, G); p.p(WHITE, 48, 23, 72, 23, 68, 26, 52, 26); p.p(ORANGE, 52, 21, 68, 21, 62, 17, 58, 17); p.r(LIT, 50, 22, 70, 22); p.l(WHITE, 60, 11, 60, 17)
 @city(SEA, "San Francisco")
@@ -546,7 +546,7 @@ def _(p): p.p((95, 80, 55), 40, G, 56, 34, 66, 28, 74, 34, 88, 30, 104, 26, 127,
 @city(SEA, "Tahiti")
 def _(p): p.p(PINE, 20, G, 48, 24, 58, 32, 70, 14, 84, 34, 98, 26, 120, G); [p.beach_house(x) for x in (26, 58, 90)]; p.l(WOOD, 10, G - 5, 108, G - 5); p.palm(118, 30, -4)
 @city(SEA, "Pago Pago")
-def _(p): p.p(PINE, 24, G, 40, 36, 60, 20, 72, 16, 84, 20, 104, 38, 124, G); [p.e(c, x, y, x + w, y + 5) for x, y, w, c in ((78, 19, 22, GREY), (54, 17, 20, GREY), (62, 14, 26, (150, 155, 170)))]; p.e(SAND, -10, 54, 88, 68); p.hut(42); p.palm(16, 32, 4); p.p(ORANGE, 98, 54, 126, 53, 120, G, 104, G); p.l(WOOD, 100, G, 126, G)      # the Rainmaker has its cloud on
+def _(p): p.p(PINE, 24, G, 40, 36, 60, 20, 72, 16, 84, 20, 104, 38, 124, G); [p.e(c, x, y, x + w, y + 5) for x, y, w, c in ((78, 19, 22, GREY), (54, 17, 20, GREY), (62, 14, 26, (150, 155, 170)))]; p.e(SAND, -10, 54, 88, 68); p.hut(42); p.palm(16, 32, 4)      # the Rainmaker has its cloud on
 def _house(p):
     p.r(BRICK, 80, 18, 87, 32); p.r(SNOW, 79, 16, 88, 18); p.r((150, 50, 45), 38, 36, 92, G); p.p(DARK, 32, 37, 98, 37, 84, 21, 46, 21); p.p(SNOW, 44, 24, 86, 24, 84, 20, 46, 20)
     [p.r(LIT, x, 42, x + 8, 49) or p.l(WHITE, x + 4, 42, x + 4, 49) or p.l(WHITE, x, 45, x + 8, 45) for x in (44, 78)]; p.r(GREEN, 61, 45, 69, G); p.e(PINE, 62, 47, 68, 53); p.e(GREEN, 64, 49, 66, 51); p.o(RED, 65, 53); p.o(GOLD, 68, 54); [p.o((RED, GOLD, BLUE, LEAF)[i % 4], 33 + i * 4, 38) for i in range(17)]
@@ -556,67 +556,6 @@ def _(p): _house(p); _snowman(p, 112)
 @city(SNOW, "your house by the sea", snow=True)           # its light turns, see _santa_city
 def _(p): p.img.alpha_composite(_moved(_house, 0, -12)); _snowman(p, 96); _shore(p)
 def _shore(p): p.p(ROCK, 104, G, 108, 53, 113, 51, 122, 52, 127, 55, 127, G); p.lighthouse(LAMP[0], 36, beam=False); p.o(SNOW, 107, 53, 108, 53, 123, 52, 124, 53, 126, 54)
-
-
-# ---- what moves in a city, besides the snow ----
-
-def _chest(d, x, y, low=3):                               # of tea
-    d.rectangle((x - 2, y - 2, x + 2, y - 2 + low), fill=(205, 145, 70)); d.line((x - 2, y - 2, x + 2, y - 2), fill=(240, 190, 110)); d.point((x, y), fill=(90, 50, 20))
-
-
-def _tea_party(d, t):
-    """Boston, December 1773: three men on one ship and two on the other, and chest after chest goes over the side."""
-    for x0, x1 in ((36, 78), (94, 126)):                  # tea in the water
-        for x in range(x0, x1):
-            if (x * 7 + int(t * 2)) % 5 < 2: d.point((x, 60 + x % 3), fill=(125, 80, 30))
-    for i, x in enumerate((38, 57, 77, 97, 122)):
-        _chest(d, x, 60 + round(math.sin(t * 2 + i * 2) * 0.8), 2)
-    for i, (x, coat) in enumerate(((47, (60, 100, 200)), (57, (200, 50, 50)), (67, (60, 150, 90)), (104, (200, 50, 50)), (115, (60, 100, 200)))):
-        way, at = 1 if i % 2 else -1, (t / 2.6 + i * 0.37) % 1
-        up = at < 0.35 or at > 0.8
-        d.rectangle((x - 1, 42, x + 1, 45), fill=coat); d.line((x - 1, 46, x - 1, 47), fill=WHITE); d.line((x + 1, 46, x + 1, 47), fill=WHITE)
-        d.rectangle((x - 1, 40, x + 1, 41), fill=(235, 180, 130)); d.line((x - 2, 39, x + 2, 39), fill=(70, 55, 50)); d.point((x, 38), fill=(70, 55, 50))
-        for s in (-1, 1):                                 # his arms: up with the chest, out when he has let go
-            d.line((x + s * 2, 42, x + s * 2, 38) if up else (x + s * 2, 43, x + s * 3, 43), fill=coat)
-        if up:
-            _chest(d, x, 36)
-        elif at < 0.62:
-            k = (at - 0.35) / 0.27; cx, cy = round(x + way * k * 6), round(36 - 12 * k + 35 * k * k)
-            _chest(d, cx, cy); [d.point((cx - way * n, cy - 2 - n * 2), fill=(130, 170, 60)) for n in (1, 2)]
-        else:
-            k = (at - 0.62) / 0.18
-            for n in (-3, -2, 2, 3): d.point((x + way * 6 + round(n * (1 + k)), 58 - round(6 * k * (1 - k) * (5 - abs(n)))), fill=(200, 225, 255))
-
-
-def _penguins(d, t):
-    """Antarctica: they wait for him, and as soon as their presents are down they jump for joy. The little one has a hat on."""
-    coat, belly = (38, 44, 66), (240, 242, 248)
-    for i, (x, scarf) in enumerate(((10, RED), (35, (60, 150, 230)), (64, None), (95, (60, 170, 80)), (120, GOLD))):
-        glad = t - 5.6 - (x + 47) / 46                    # since when the present next to him is there
-        y = G - round(abs(math.sin(glad * 5 + i)) * 5) if glad > 0 else G
-        lean = 0 if glad > 0 else round(math.sin(t * 2.4 + i * 1.3) * 0.9)      # from one foot to the other
-        up = glad > 0 and int(t * 6 + i) % 2
-        r, h = (4, 11) if scarf else (3, 7)               # half as wide, and how high the shoulders are
-        c, face = (coat, belly) if scarf else ((130, 136, 155), (225, 228, 236))
-        for s in (-1, 1):                                 # feet stay on the ice while he rocks; wings go up when he is glad
-            d.line((x + s * 2, y, x + s * 3, y), fill=ORANGE)
-            d.line((x + s * r, y - h + 2, x + s * (r + 3), y - h - (2 if up else -1)) if glad > 0 else (x + lean + s * (r + 1), y - h + 3, x + lean + s * (r + 1), y - h + 7 - (not scarf) * 2), fill=c, width=2 if glad > 0 and scarf else 1)
-        x += lean
-        d.ellipse((x - r, y - h - 1, x + r, y - 1), fill=c); d.ellipse((x - r + 2, y - h + 1, x + r - 2, y - 1), fill=face)
-        top = y - h - 7 if scarf else y - h - 5
-        d.ellipse((x - r + (r > 3), top, x + r - (r > 3), y - h + 1), fill=c)
-        d.rectangle((x - 2, top + 3, x + 2, top + 5), fill=face)
-        d.point(((x - 1, top + 3), (x + 1, top + 3)), fill=NIGHT); d.line((x, top + 4, x, top + 5), fill=ORANGE)
-        if scarf:
-            d.line((x - 3, y - h, x + 3, y - h), fill=scarf); d.line((x + 2, y - h, x + 2, y - h + 4), fill=scarf)
-        else:
-            d.polygon((x - 3, top, x + 3, top, x + 1, top - 5), fill=RED); d.line((x - 3, top + 1, x + 3, top + 1), fill=WHITE); d.rectangle((x + 1, top - 6, x + 2, top - 5), fill=WHITE)
-            if glad > 0.5:                                # a heart goes up
-                k = (glad - 0.5) % 2.2; hx, hy = x + 9 + round(math.sin(k * 4)), round(40 - k * 9)
-                if hy > 16: d.point([(hx + a, hy + b) for a, b in ((-1, -1), (1, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2))], fill=(255, 60, 90))
-
-
-MOVES = {"Boston": _tea_party, "Antarctica": _penguins}
 
 
 @lru_cache(maxsize=4)

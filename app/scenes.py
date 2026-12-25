@@ -6,9 +6,10 @@ import time
 
 import segno
 
-from .cities import LAMP, MOVES, own_house, picture as city_picture
+from .cities import LAMP, own_house, picture as city_picture
 from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, far_santa, fit, house, open_book, plane, reindeer, sleigh, width, wrap
 from .globe import R, globe, spot
+from .moves import move
 from .santa import HOME
 
 TOP = W - width("12:59", SMALL) - 6     # how far the first line may go: the time is in the upper right corner of every screen
@@ -708,8 +709,7 @@ def _santa_city(c, t, d):
             v = (1 - k / 116) * abs(math.cos(turn))
             c.d.line((x, LAMP[1] - wide, x, LAMP[1] + wide), fill=(int(120 * v), int(100 * v), int(40 * v)))
     c.img.paste(img, (0, 0), img.getchannel("A"))
-    if city in MOVES:
-        MOVES[city](c.d, t)
+    move(city, c.d, t)
     if sea and math.sin(turn) > 0.8:
         r = 1 + (math.sin(turn) - 0.8) * 20
         c.d.ellipse((LAMP[0] - r, LAMP[1] + 1 - r, LAMP[0] + r, LAMP[1] + 1 + r), fill=(255, 235, 170))

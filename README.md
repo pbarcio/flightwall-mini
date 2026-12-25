@@ -101,6 +101,7 @@ give it a sample in `app/samples.py`, and put it into the line in `app/turns.py`
 - [adsb.fi](https://adsb.fi/) for plane positions (free for personal use), [adsbdb](https://www.adsbdb.com/) and
   [VRS standing data](https://github.com/vradarserver/standing-data) for routes,
   [airline-logos](https://github.com/Jxck-S/airline-logos), [OurAirports](https://ourairports.com/data/) for the list of airports.
+- [Natural Earth](https://www.naturalearthdata.com/) for the map of the world under Santa.
 - [flighty-mcp](https://github.com/LukasHaas/flighty-mcp) for how to read Flighty's database.
 - [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki (MIT, in `firmware/lib`), and the X11
   bitmap fonts in `fonts/` (their terms are at the top of each file).

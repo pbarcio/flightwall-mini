@@ -133,20 +133,26 @@ def where(lat, lon, now=None):
     if not leaves - READY <= now < max(back, after):
         return None
     ours = next(s for s in stops if s[2]["city"] == HOME)
-    d = {"now": now, "leaves": leaves, "comes": ours[0], "been": now > ours[1], "here": ours[0] <= now <= ours[1], "part": 0,
+    # for the map: every stop so far, where he is, where he goes next, and our house
+    dot = lambda p: (p["lat"], p["lon"])
+    d = {"trail": [(90, stops[0][2]["lon"])] + [dot(p) for since, _, p in stops if since <= now], "home": (lat, lon), "spot": (90, stops[0][2]["lon"]), "next": dot(stops[0][2]),
+         "now": now, "leaves": leaves, "comes": ours[0], "been": now > ours[1], "here": ours[0] <= now <= ours[1], "part": 0,
          "gifts": round(GIFTS * max(0, min(1, (now - stops[0][0]) / (stops[-1][1] - stops[0][0]))))}
     if now < leaves:
         return {**d, "phase": "ready", "at": POLE, "miles": miles(lat, lon, 90, 0)}
     if now >= back:
-        return {**d, "phase": "done", "at": POLE, "miles": miles(lat, lon, 90, 0)}
+        return {**d, "spot": (90, stops[-1][2]["lon"]), "next": None, "phase": "done", "at": POLE, "miles": miles(lat, lon, 90, 0)}
     way = [(leaves, leaves, POLE), *stops, (back, back, POLE)]
     i = max(k for k, s in enumerate(way) if s[0] <= now)
     since, until, a = way[i]
+    nearby = lambda p, other: (p["lat"], other["lon"] if p is POLE else p["lon"])      # the Pole is straight up from anywhere
+    d["next"] = nearby(way[i + 1][2], a) if i + 1 < len(way) else None
     if now <= until:
-        return {**d, "phase": "there", "at": a, "miles": miles(lat, lon, a["lat"], a["lon"])}
+        return {**d, "spot": dot(a), "phase": "there", "at": a, "miles": miles(lat, lon, a["lat"], a["lon"])}
     b = way[i + 1]
     part = (now - until) / (b[0] - until)
     # straight across the map is good enough, the short way around
     turn = (b[2]["lon"] - a["lon"] + 180) % 360 - 180 if 90.0 not in (a["lat"], b[2]["lat"]) else 0
     east = (a["lon"] if b[2]["lat"] == 90 else b[2]["lon"]) if not turn else a["lon"] + turn * part
-    return {**d, "phase": "flying", "at": a, "to": b[2], "part": part, "miles": miles(lat, lon, a["lat"] + (b[2]["lat"] - a["lat"]) * part, east)}
+    north = a["lat"] + (b[2]["lat"] - a["lat"]) * part
+    return {**d, "spot": (north, b[2]["lon"] if a is POLE else east), "phase": "flying", "at": a, "to": b[2], "part": part, "miles": miles(lat, lon, north, east)}

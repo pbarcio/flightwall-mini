@@ -81,7 +81,7 @@ class Wall:
         person = lambda p: f"{p['who']} {p['number']} {p['day']}"
         if key == "santa":
             d = self.santa()
-            return [one("", d)] if d else []
+            return [one("", d), one("map", {**d, "view": "map"}, max(stay, 16))] if d else []       # the map needs a moment for his trip
         if key == "overhead":
             return [one(p["hex"], p) for p in s.planes[:6]]
         if key == "playing":
@@ -173,7 +173,7 @@ class Wall:
         if s.key == "airport":
             return {**s.data, "code": self.src.airport.here["code"], "rows": self.state.airport.get(s.id, [])}
         if s.key == "santa":
-            return self.santa() or s.data
+            return {**(self.santa() or s.data), "view": s.id or s.data.get("view")}
         if s.kind == "live" and s.key != "blank":
             return next((x.data for x in self.screens(s.key) if x.id == s.id), s.data)
         return s.data

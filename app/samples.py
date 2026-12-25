@@ -1,6 +1,8 @@
 """Made-up moments, to see a screen without waiting for it to happen."""
 import time
 
+from . import santa
+
 LHR = {"code": "LHR", "city": "London", "lat": 51.47, "lon": -0.46}
 JFK = {"code": "JFK", "city": "New York", "lat": 40.64, "lon": -73.78}
 BOS = {"code": "BOS", "city": "Boston", "lat": 42.36, "lon": -71.01}
@@ -59,7 +61,8 @@ def make(name, titles=(), books=(), code="BOS"):
         return [("doorbell", {})]
     if name == "santa":
         base = {"now": now, "leaves": now - 40000, "comes": now + 22800, "been": False, "here": False, "part": 0.5, "gifts": 2481339204, "miles": 6812}
-        return [("santa", {**base, "phase": "there", "at": {"city": "Tokyo"}}), ("santa", {**base, "phase": "there", "at": {"city": "your house"}, "here": True, "gifts": 5120664381})]
+        return [("santa", {**base, "phase": "there", "at": {"city": "Tokyo"}}), ("santa", {**base, "phase": "there", "at": {"city": "your house"}, "here": True, "gifts": 5120664381}),
+                ("santa", {**santa.where(BOS["lat"], BOS["lon"], 1798157400), "now": now, "comes": now + 22800, "view": "map"})]      # one evening in 2026, somewhere over Europe
     if name == "setup":
         return [("setup", {"wifi": "Wall-Setup", "code": "48213907"})]
     if name == "home":

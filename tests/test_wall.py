@@ -346,8 +346,23 @@ class InTurn(unittest.TestCase):
                 if d:
                     self.assertGreaterEqual(d["gifts"], had); had = d["gifts"]; seen.add(d["phase"]); self.assertTrue(0 <= d["part"] <= 1 and 0 <= d["miles"] < 12500)
                     scenes.draw("santa", Canvas(), now % 40 / 2, d, None)
+                    for t in (0, 3.3, 6.9, 7.1, 12, 90): scenes.draw("santa", Canvas(), t, {**d, "view": "map"}, None)
+                    self.assertEqual(len(d["trail"]), 1 + sum(s[0] <= now for s in r)); self.assertTrue(-90 <= d["spot"][0] <= 90)
+                    if d["phase"] == "there": self.assertEqual(d["spot"], (d["at"]["lat"], d["at"]["lon"]))
             self.assertEqual((had, seen), (santa.GIFTS, {"ready", "flying", "there", "done"}))
         self.assertIsNone(santa.where(42.37, -70.97, at(2026, 7, 4)))
+
+    def test_santa_on_the_map(self):
+        from app import santa
+        # his way goes on over the edge of the map instead of back across it
+        p = scenes._on_map([(1.9, -157.4), (-43.9, -176.5), (-36.8, 174.8), (-21.1, -175.2), (-33.9, 151.2)]); self.assertTrue(all(abs(a[0] - b[0]) < 15 for a, b in zip(p, p[1:])), p)
+        self.assertEqual([round(v) for v in scenes._on_map([(90, 0)])[0]], [64, 12]); self.assertTrue(all(12 <= y < H for _, y in scenes._on_map([(-90, 0), (90, 5), (0, 9)])))
+        dry = lambda lat, lon: scenes._earth().getpixel([int(v) for v in scenes._on_map([(lat, lon)])[0]]) != (0, 0, 0)
+        for lat, lon in ((40, -100), (-10, -55), (48, 10), (0, 25), (60, 100), (-25, 135), (72, -40)): self.assertTrue(dry(lat, lon), (lat, lon))
+        for lat, lon in ((0, -140), (30, -40), (-40, 80), (-50, -120), (10, 60)): self.assertFalse(dry(lat, lon), (lat, lon))
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, stay=10); since = next(s[0] for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == "Paris"); w.clock = since
+            seen = [s for s in go(120) if s[0] == "santa"]; self.assertEqual([s[1] for s in seen[:4]], ["", "map", "", "map"]); self.assertEqual(seen[1][3], 16)
 
     def test_santa_is_news_once_when_he_is_here(self):
         from app import santa

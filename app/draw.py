@@ -252,6 +252,22 @@ def reindeer(step=0, nose=(70, 45, 30), left=False):
     return _facing(sprite(DEER_ROWS + LEGS[step], WHITE, {**PAINT, "N": nose}), left)
 
 
+FAR_ROWS = [          # Rudolph and the sleigh from far away, for the map
+    ".............RR..",
+    "..A.A.......WRR..",
+    "..DDA.......FFWBB",
+    "NDDDDDD....RWWWBB",
+    "..DDDDDYYYYRRRRRR",
+    "..D...D....RRRRR.",
+    "..........YYYYYYY",
+]
+
+
+@lru_cache(maxsize=8)
+def far_santa(glow=True, left=True):
+    return _facing(sprite(FAR_ROWS, WHITE, {**PAINT, "N": (255, 40, 40) if glow else (120, 10, 10)}), not left)
+
+
 HOUSE_ROWS = [
     ".....#.....",
     "....###....",

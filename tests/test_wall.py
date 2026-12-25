@@ -401,6 +401,19 @@ class InTurn(unittest.TestCase):
             w, go = self.wall(d, lights=False); w.clock = time.mktime((2026, 12, 24, 20, 0, 0, 0, 0, -1)); self.assertEqual([s.data["lights"] for s in w.screens("santa")][:2], [False, False])
             w.settings["lights"] = True; self.assertTrue(w.santa()["lights"]); self.assertFalse(w.santa()["lighthouse"])
 
+    def test_santa_comes_to_your_own_house(self):
+        from app import santa
+        red, blue = (Image.new("RGBA", (W, H), (0, 0, 0, 0)) for _ in range(2)); red.paste((255, 0, 0, 255), (30, 30, 60, 58)); blue.paste((0, 0, 255, 255), (30, 30, 60, 58))
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d); w.clock = next(s for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == santa.HOME)[0] + 5; path = os.path.join(server.DATA, "house.png")
+            def look(t):
+                c = Canvas(); scenes.draw("santa", c, t, {**w.santa(), "view": "city", "lighthouse": True}, None); return c.img.getpixel((45, 57)), c.img.getpixel((116, 40))
+            ours = look(1); red.save(path, save_all=True, append_images=[blue], duration=500, blend=0)
+            self.assertEqual([look(t)[0] for t in (1.1, 1.6, 2.1)], [(255, 0, 0), (0, 0, 255), (255, 0, 0)]); self.assertEqual(look(1.1)[1], ours[1])      # and the lighthouse still stands
+            # not a picture at all: he comes to ours
+            with open(path, "w") as f: f.write("no picture")
+            os.utime(path, (1, 1)); self.assertEqual(look(1), ours)
+
     def test_santa_is_news_when_he_is_here(self):
         from app import santa
         with tempfile.TemporaryDirectory() as d:

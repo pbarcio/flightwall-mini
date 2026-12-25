@@ -6,7 +6,7 @@ import time
 
 import segno
 
-from .cities import LAMP, MOVES, picture as city_picture
+from .cities import LAMP, MOVES, own_house, picture as city_picture
 from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, far_santa, fit, house, open_book, plane, reindeer, sleigh, width, wrap
 from .globe import R, globe, spot
 from .santa import HOME
@@ -682,8 +682,11 @@ def _gift(c, x, y, i, falls):
 def _santa_city(c, t, d):
     """He comes into a city: far away behind it, then close by in front of it, and presents fall."""
     t -= 1                                                     # when the snow between the screens is nearly down
-    sea = d["at"]["city"] == HOME and d.get("lighthouse")
+    sea = d["at"]["city"] == HOME and bool(d.get("lighthouse"))
     img, _, snow = city_picture(HOME + " by the sea" if sea else d["at"]["city"])
+    own = d["at"]["city"] == HOME and d.get("house") and own_house(*d["house"], sea)
+    if own:
+        img = own[int(t * 2) % len(own)]
     for i in range(30):
         rnd = random.Random(i)
         v = int(80 + 60 * math.sin(t * rnd.uniform(1, 3) + i))

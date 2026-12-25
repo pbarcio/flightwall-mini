@@ -4,7 +4,7 @@ import math
 import random
 from functools import lru_cache
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageSequence
 
 from .draw import H, W
 
@@ -554,7 +554,8 @@ def _house(p):
 @city(SNOW, "your house", snow=True)
 def _(p): _house(p); _snowman(p, 112)
 @city(SNOW, "your house by the sea", snow=True)           # its light turns, see _santa_city
-def _(p): p.img.alpha_composite(_moved(_house, 0, -12)); _snowman(p, 96); p.p(ROCK, 104, G, 108, 53, 113, 51, 122, 52, 127, 55, 127, G); p.lighthouse(LAMP[0], 36, beam=False); p.o(SNOW, 107, 53, 108, 53, 123, 52, 124, 53, 126, 54)
+def _(p): p.img.alpha_composite(_moved(_house, 0, -12)); _snowman(p, 96); _shore(p)
+def _shore(p): p.p(ROCK, 104, G, 108, 53, 113, 51, 122, 52, 127, 55, 127, G); p.lighthouse(LAMP[0], 36, beam=False); p.o(SNOW, 107, 53, 108, 53, 123, 52, 124, 53, 126, 54)
 
 
 # ---- what moves in a city, besides the snow ----
@@ -629,3 +630,23 @@ def picture(name):
     pen.r(ground, 0, G + 1, W, H)
     pen.windows(0, G + 2, W, H, tuple(min(255, v + 45) for v in ground), 5, 2, 0.35)       # not quite flat
     return pen.img, ground, snow
+
+
+@lru_cache(maxsize=2)
+def own_house(path, changed, sea):
+    """Your own house instead of ours, from a picture of 128 x 64 dots with nothing around it. An animated one moves: twice a second the next picture."""
+    try:
+        with Image.open(path) as f:
+            houses = [i.convert("RGBA").resize((W, H), Image.Resampling.NEAREST) for i in ImageSequence.Iterator(f)]
+    except (OSError, ValueError, SyntaxError):
+        return []                              # it can't be read: he comes to our house
+    out = []
+    for house in houses:
+        pen = Pen()
+        pen.r(SNOW, 0, G + 1, W, H)
+        pen.windows(0, G + 2, W, H, tuple(min(255, v + 45) for v in SNOW), 5, 2, 0.35)
+        if sea:
+            _shore(pen)
+        pen.img.alpha_composite(house)
+        out.append(pen.img)
+    return out

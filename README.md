@@ -62,7 +62,9 @@ There is a picture for each of his more than 100 stops, and for your house too.
 ![The earth turns under Santa, then he flies into Paris, Rome and your house](docs/santa-world.gif)
 
 The server works out his route from the time zones, around midnight in every place, so it needs no account and asks nobody. Do you live by the
-sea? `"lighthouse": true` in `config.json` puts a lighthouse next to your house.
+sea? `"lighthouse": true` in `config.json` puts a lighthouse next to your house. And he can come to your real house: paint it as a PNG of
+128×64 dots with a transparent background (the ground begins at row 58, the lighthouse needs the last 24 dots on the right) and save it as
+`house.png` in the data folder. With two or more pictures in it (an animated PNG), the lights on your roof can blink.
 
 Can't wait? This shows him for a moment on any day:
 

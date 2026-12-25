@@ -168,7 +168,8 @@ class Wall:
 
     def wishes(self):
         """How Santa should look here."""
-        return {"lighthouse": bool(self.cfg.get("lighthouse")), "lights": self.settings["lights"]}
+        house = os.path.join(DATA, "house.png")        # your own one
+        return {"lighthouse": bool(self.cfg.get("lighthouse")), "lights": self.settings["lights"], "house": (house, os.path.getmtime(house)) if os.path.exists(house) else None}
 
     def weather(self):
         """The last weather we heard, as long as it still says something about now."""

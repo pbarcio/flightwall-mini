@@ -161,6 +161,14 @@ class Canvas:
         if part > 0:
             self.d.rectangle((x0, y, x0 + max(1, round((x1 - x0) * min(1, part))) - 1, y + h - 1), fill=color)
 
+    def arrow(self, cx, cy, step, color=AMBER, r=4):
+        """An arrow in one of eight directions, clockwise from straight up."""
+        dx, dy = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))[step % 8]
+        tip = (cx + dx * r, cy + dy * r)
+        self.d.line(((cx - dx * r, cy - dy * r), tip), fill=color)
+        for ex, ey in ((-dx, 0), (0, -dy)) if dx and dy else ((-dx - dy, -dy - dx), (-dx + dy, -dy + dx)):
+            self.d.line((tip, (tip[0] + ex * (r if dx and dy else r - 1), tip[1] + ey * (r if dx and dy else r - 1))), fill=color)
+
     def frame(self, color, n=1):
         for i in range(n):
             self.d.rectangle((i, i, W - 1 - i, H - 1 - i), outline=color)
@@ -197,43 +205,6 @@ PLANE_ROWS = [
 def plane(color=WHITE):
     """Seen from above, flying to the right."""
     return sprite(PLANE_ROWS, color)
-
-
-STRAIGHT_ROWS = [
-    "....#......",
-    "....##.....",
-    "#...##.....",
-    "##..###....",
-    "##########.",
-    "###########",
-    "##########.",
-    "##..###....",
-    "#...##.....",
-    "....##.....",
-    "....#......",
-]
-SLANTED_ROWS = [
-    ".........##",
-    "........###",
-    ".......###.",
-    "#########..",
-    "..######...",
-    "....####...",
-    "...#####...",
-    "#####.##...",
-    ".###..##...",
-    ".###...#...",
-    "...#...#...",
-]
-
-
-@lru_cache(maxsize=16)
-def heading(degrees, color=WHITE):
-    """A small plane that flies the way this one does, in steps of 45 degrees: every dot counts at this size, so none of them is smudged."""
-    step = round(degrees / 45) % 8
-    img = sprite(SLANTED_ROWS if step % 2 else STRAIGHT_ROWS, color)
-    turns = (step // 2 if step % 2 else step // 2 - 1) % 4        # one looks up and to the right, the other to the right
-    return img.transpose((None, Image.ROTATE_270, Image.ROTATE_180, Image.ROTATE_90)[turns]) if turns else img
 
 
 SLEIGH_ROWS = [

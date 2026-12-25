@@ -4,7 +4,7 @@ import aiohttp
 from PIL import Image
 from app import samples, scenes, server
 from app.cards import cards
-from app.draw import H, W, Canvas, font, heading, logo, rgb565
+from app.draw import H, W, Canvas, font, logo, rgb565
 from app import airport
 from app.geo import bearing, flown, miles, on_the_way
 from app.logos import Logos
@@ -43,20 +43,23 @@ class Drawing(unittest.TestCase):
                                 ("tracked", {"who": "Ann", "from": JFK, "to": LHR}), ("tracked", {"who": "Ann", "from": JFK, "to": LHR, "status": "cancelled"})):
                 c = Canvas(); scenes.draw(scene, c, 3, data, L)
 
-    def test_a_small_plane_shows_the_way_it_flies(self):
-        for deg, nose in ((0, (5, 0)), (34, (10, 0)), (90, (10, 5)), (135, (10, 10)), (180, (5, 10)), (225, (0, 10)), (270, (0, 5)), (315, (0, 0)), (350, (5, 0)), (359.9, (5, 0))):
-            img = heading(deg); self.assertEqual(img.size, (11, 11)); self.assertTrue(img.getpixel(nose)[3], deg)
-            self.assertFalse(img.getpixel((10 - nose[0], 10 - nose[1]))[3] and deg % 90 == 45, deg)
+    def test_the_arrow_shows_the_way_it_flies(self):
+        for track, word, tip in ((0, "N", (6, 53)), (34, "NE", (10, 53)), (90, "E", (10, 57)), (135, "SE", (10, 61)), (180, "S", (6, 61)), (225, "SW", (2, 61)), (270, "W", (2, 57)), (315, "NW", (2, 53)), (350, "N", (6, 53)), (359.9, "N", (6, 53))):
+            c, said = Canvas(), []; real = c.text; c.text = lambda x, y, text, *a, **k: said.append(text) or real(x, y, text, *a, **k)
+            scenes._flies(c, 61, {"track": track, "alt": 38000}); self.assertEqual(said, ["Flying " + word, "38,000 ft"])
+            ink = [(x, y) for x in range(12) for y in range(50, 64) if c.img.getpixel((x, y)) == scenes.AMBER]
+            self.assertIn(tip, ink); back = (12 - tip[0], 114 - tip[1]); near = lambda p: sum(abs(x - p[0]) < 3 and abs(y - p[1]) < 3 for x, y in ink); self.assertGreater(near(tip), near(back), track)
 
-    def test_where_to_look_never_runs_into_the_plane(self):
-        for look, x, right in (("Look ", 2, W - 1), ("", 5, W - 5)):
-            for toward in range(0, 360, 45):
-                for away in (0.2, 1, 8, 12, 40):
-                    for alt in (900, 9400, 38000, 45000):
-                        for track in (0, 45, 90):
-                            c = Canvas(); scenes._where(c, 61, {"bearing": toward, "miles": away, "alt": alt, "track": track}, scenes.AMBER, x, right, look)
-                            at = lambda ink: [i for i in range(W) if any(c.img.getpixel((i, y)) == ink for y in range(48, H))]
-                            self.assertGreaterEqual(min(at((255, 255, 255))) - max(at(scenes.AMBER)), 2, (look, toward, away, alt, track))
+    def test_the_last_line_never_runs_together(self):
+        for x, right in ((2, W - 1), (5, W - 5)):
+            for track in range(0, 360, 45):
+                for alt in (900, 9400, 38000, 45000):
+                    c = Canvas(); scenes._flies(c, 61, {"alt": alt, "track": track, "climb": -900}, scenes.SKY, x, right)
+                    at = lambda ink: [i for i in range(W) if any(c.img.getpixel((i, y)) == ink for y in range(48, H))]
+                    self.assertGreaterEqual(min(at(scenes.SOFT) + at(scenes.AMBER)) - max(at(scenes.SKY)), 3, (x, track, alt))
+
+    def test_where_to_look(self):
+        self.assertEqual([scenes._look(d) for d in ({"bearing": 180, "miles": 2.2}, {"bearing": 10, "miles": 0.3}, {})], ["Look S, 2 mi away", "Right above you", None])
 
     def test_frame_bytes(self):
         img = Image.new("RGB", (W, H)); img.putpixel((0, 0), (255, 0, 0)); img.putpixel((1, 0), (0, 255, 0)); img.putpixel((2, 0), (0, 0, 255))

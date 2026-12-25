@@ -597,6 +597,7 @@ def _santa_globe(c, t, d):
         c.d.point((rnd.randrange(59), rnd.randrange(H)), fill=(v, v, v))
     ball, edge = globe(front)
     c.img.paste(ball, (cx - R, cy - R), edge)
+    _snow(c, t, 70, 215)                                      # yes, in space too
 
     def dot(la, lo, color, high=1.0):
         x, y, seen = spot(la, lo, front, high)
@@ -641,17 +642,24 @@ def _santa_globe(c, t, d):
     c.picture(team, max(0, round(x) - team.width // 2), max(11, round(y + math.sin(t * 4) * 0.7) - team.height - 2))
 
     left, room = 61, W - 62
+
+    def calm(x, y, text, font):                               # no snow right at the letters
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            c.text(x + dx, y + dy, text, font, (0, 0, 0), room=room)
     if p < 1:
-        w = c.text(left, 40, str(max(1, been)), LARGE, WHITE)
-        c.text(left, 52, "stop so far" if been < 2 else "stops so far", SMALL_LIGHT, SOFT, room=room)
+        for y, text, font, color in ((40, str(max(1, been)), LARGE, WHITE), (52, "stop so far" if been < 2 else "stops so far", SMALL_LIGHT, SOFT)):
+            calm(left, y, text, font)
+            c.text(left, y, text, font, color, room=room)
     else:
         place = ("Santa is", "here!", GREEN) if d["here"] else ("Santa is", "getting ready", WHITE) if d["phase"] == "ready" else ("Santa is", "home again", WHITE) if d["phase"] == "done" \
             else ("On to", cap(d["to"]["city"]), WHITE) if d["phase"] == "flying" else ("Now in", cap(d["at"]["city"]), WHITE)
         when = ("Now", "look up!", AMBER) if d["here"] else ("He leaves in", span(d["leaves"] - now), AMBER) if d["phase"] == "ready" else ("He was here", f"at {clock(d['comes'])}", GREEN) if d["been"] \
             else ("Here in", span(d["comes"] - now), AMBER)
         for y, (small, big, color) in ((22, place), (46, when)):
+            calm(left, y, small, SMALL_LIGHT)
             c.text(left, y, small, SMALL_LIGHT, SOFT, room=room)
             font = _big(big, room, SMALL, SMALL_LIGHT)
+            calm(left, y + 11, big, font) if width(big, font) <= room else None
             if color == AMBER:
                 _merry(c, left, y + 11, big, font, t, room=room)
             else:

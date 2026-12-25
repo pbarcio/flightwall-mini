@@ -627,13 +627,14 @@ def _gift(c, x, y, i, falls):
 
 def _santa_city(c, t, d):
     """He comes into a city: far away behind it, then close by in front of it, and presents fall."""
+    t -= 1                                                     # when the snow between the screens is nearly down
     sea = d["at"]["city"] == HOME and d.get("lighthouse")
     img, _, snow = city_picture(HOME + " by the sea" if sea else d["at"]["city"])
     for i in range(30):
         rnd = random.Random(i)
         v = int(80 + 60 * math.sin(t * rnd.uniform(1, 3) + i))
         c.d.point((rnd.randrange(W), rnd.randrange(12, 50)), fill=(v, v, v))
-    if t < 4.6:
+    if 0 < t < 4.6:
         x = 134 - t * 36
         c.picture(far_santa(int(t * 3) % 2 == 0, True), round(x), round(20 + math.sin(t * 1.4) * 5))
         for k in range(1, 9):

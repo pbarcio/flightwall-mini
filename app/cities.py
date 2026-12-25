@@ -87,6 +87,24 @@ class Pen:
             k, dx = h * cap, w / 2 * cap
             self.p(snow, x, y, x - dx, y + k, x - dx / 3, y + k * 0.7, x, y + k * 1.1, x + dx / 3, y + k * 0.7, x + dx, y + k)
 
+    def volcano(self, x, w, h, c=ROCK, mouth=5):          # steep at the top and flat at the foot, with fire and smoke
+        for k in range(h + 1):
+            up = k / h
+            half = mouth + (w / 2 - mouth) * (1 - up) ** 2.1
+            wild = self.rnd.randint(-1, 1) if 0 < k < h - 2 else 0
+            self.l(tuple(int(v * (0.75 + 0.35 * up)) for v in c), x - half + wild, G - k, x + half + wild, G - k)
+            self.l(tuple(int(v * 0.6) for v in c), x + half * 0.35, G - k, x + half + wild, G - k)
+        y = G - h
+        self.p(NIGHT, x - 3, y, x + 3, y, x + 1, y + 2, x - 1, y + 2)
+        self.l(ORANGE, x - 2, y + 1, x + 2, y + 1)
+        self.l(RED, x - 1, y + 2, x - 3, y + 7, x - 2, y + 11, x - 6, y + 17)
+        self.l(ORANGE, x - 1, y + 2, x - 3, y + 7)
+        self.l(RED, x + 2, y + 2, x + 3, y + 8)
+        self.o(GOLD, x - 3, y - 3, x + 2, y - 5, x + 4, y - 2, x - 1, y - 2)
+        for i, (dx, dy, r) in enumerate(((1, -4, 2), (4, -7, 3), (9, -9, 4), (15, -10, 4), (21, -9, 3))):
+            v = 70 - i * 9
+            self.e((v, v, v + 8), x + dx - r, y + dy - r, x + dx + r, y + dy + r - 1)
+
     def spire(self, x, top, c=STONE, w=1, tip=GOLD):      # a slim tower
         self.r(c, x - w, top + 4, x + w, G)
         self.p(c, x - w, top + 4, x + w, top + 4, x, top)
@@ -367,7 +385,7 @@ def _(p): p.light(14); [p.r(STONE, 64 - w, y, 64 + w, G) for w, y in ((26, 53), 
 @city(SEA, "the Azores")
 def _(p): p.p((45, 95, 55), 0, G, 40, 30, 62, 15, 68, 16, 90, 34, 127, G); p.p(ROCK, 54, 20, 62, 15, 68, 16, 74, 21, 64, 24); p.e((30, 70, 45), 6, 48, 50, 70); p.p(STEEL, 88, G, 92, 50, 104, 48, 112, 52, 116, G); p.l(WHITE, 98, 47, 96, 40); p.l(WHITE, 98, 47, 101, 40); p.o(WHITE, 94, 42, 103, 42)
 @city(SEA, "Cape Verde")
-def _(p): p.peak(84, 84, 34, (110, 65, 45), 0); p.e(SAND, 70, 54, 140, 66); p.ship(30, WHITE, BLUE); p.palm(98, 28, -4); p.palm(112, 34, 3); [p.r(c, x, 50, x + 6, 56) for x, c in ((74, PINK), (82, GOLD), (90, AQUA))]
+def _(p): p.volcano(70, 92, 33, (105, 70, 55)); p.e(SAND, 70, 54, 140, 66); p.ship(16, WHITE, BLUE); p.palm(98, 28, -4); p.palm(112, 34, 3); [p.r(c, x, 50, x + 6, 56) for x, c in ((74, PINK), (82, GOLD), (90, AQUA))]
 
 
 # ---- the Americas ----

@@ -365,7 +365,7 @@ class InTurn(unittest.TestCase):
         a, b = globe.globe(10)[0].tobytes(), globe.globe(10.2)[0].tobytes(); self.assertNotEqual(a, b); self.assertLess(max(abs(x - y) for x, y in zip(a, b)), 25)
         with tempfile.TemporaryDirectory() as d:
             w, go = self.wall(d, stay=10); since = next(s[0] for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == "Paris"); w.clock = since
-            seen = go(120); self.assertEqual([s for s in seen if s[2] == "n"], [("santa", "", "n", 12)])
+            seen = go(120); self.assertEqual([s for s in seen if s[2] == "n"], [("santa", "", "n", 13)])
             seen = [s for s in seen if s[0] == "santa" and s[2] == "l"]; self.assertEqual([s[1] for s in seen[:4]], ["", "globe", "", "globe"]); self.assertEqual(seen[1][3], 20)
 
     def test_santa_comes_into_every_city(self):
@@ -382,9 +382,22 @@ class InTurn(unittest.TestCase):
             w, go = self.wall(d, order=["home"], show={"airport": False})
             since, until, _ = next(s for s in santa.route(2026, 42.37, -70.97) if s[2]["city"] == santa.HOME)
             # first how he comes in, then that he is here, and each only once
-            w.clock = since - 1; seen = go(90); self.assertEqual([(k, s) for k, _, kind, s in seen if kind == "n"], [("santa", 12 + 25)]); self.assertIn("Here around", w.where_santa())
+            w.clock = since - 1; seen = go(90); self.assertEqual([(k, s) for k, _, kind, s in seen if kind == "n"], [("santa", 13 + 25)]); self.assertIn("Here around", w.where_santa())
             w.settings["show"]["santa"] = False; w.settled(); w.clock = until + 60; self.assertNotIn("santa", [s[0] for s in go(60)]); self.assertIn("He was here at", w.where_santa())
             w.clock += 3 * 86400; self.assertIsNone(w.where_santa()); self.assertEqual(w.screens("santa"), [])
+
+    def test_snow_between_the_screens(self):
+        from app import snow
+        from PIL import Image
+        red, blue = Image.new("RGB", (W, H), (200, 0, 0)), Image.new("RGB", (W, H), (0, 0, 200)); count = lambda img, c: sum(p == c for p in img.getdata())
+        olds, news = zip(*[(count(i, (200, 0, 0)), count(i, (0, 0, 200))) for i in (snow.snowfall(red, blue, t / 12, 5) for t in range(40))])
+        self.assertGreater(olds[0], W * H * .97); self.assertEqual((olds[-1], news[0], news[-1]), (0, 0, W * H)); self.assertEqual(max(i for i, n in enumerate(olds) if n), 16, olds)
+        with tempfile.TemporaryDirectory() as d:
+            w, go = self.wall(d, order=["home", "santa"], stay=10, show={"airport": False}); from app.draw import rgb565
+            def change(when, **settings):
+                w.clock, w.now = time.mktime(when + (0, 0, -1)), None; w.settings.update(settings); go(5); w.state.alert("started", {"who": "Ann", "title": "Dune"}, 9); go(2); return w.frame != rgb565(w.last_img)
+            july, january = (2026, 7, 4, 12, 0, 0), (2027, 1, 20, 12, 0, 0)
+            self.assertEqual([change(january), change(july), change(january, snow=False)], [True, False, False])
 
     def test_nobody_is_asked_while_the_wall_is_off(self):
         with tempfile.TemporaryDirectory() as d:

@@ -46,6 +46,8 @@ In turn, in the order you drag them into, each for as long as you like:
 And news that jumps the line: a plane comes over, a rare or military plane, somebody you know flies by, somebody pressed play,
 something new at home, the doorbell. After it the wall goes back to the screen it interrupted, for the time it had left.
 
+From December to February it snows between the screens. There is a switch for that on the page, under Speed.
+
 ### And once a year
 
 ![Santa flies around the wall in the snow, with Rudolph in front](docs/santa.gif)

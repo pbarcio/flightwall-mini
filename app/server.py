@@ -18,6 +18,7 @@ from PIL import Image
 from . import airport, feed, samples, santa, scenes
 from .draw import H, W, Canvas, rgb565
 from .logos import Logos
+from .snow import LASTS, snowfall
 from .sources import Sources, State, Store
 from .times import is_off
 from .turns import MOST, NEWS, STALE, TURNS, Line, Screen, order
@@ -27,6 +28,7 @@ FPS = 12
 DEFAULTS = {
     "show": {k: True for k in TURNS + NEWS}, "order": TURNS, "stay": 15,      # seconds each screen stays
     "radius": 8, "names": {}, "dim_for_tv": True, "dim_to": 15, "brightness": 70, "drive": 15, "curb": 15, "airport": "",
+    "snow": True,                                                             # between the screens, from December to February
     "off": False, "off_from": "23:00", "off_to": "07:00",                     # every day the wall is dark between these
 }
 DARK = bytes(W * H * 2)
@@ -208,11 +210,14 @@ class Wall:
     def well(self):
         return bool(self.drawn) and self.still() < SICK
 
+    def snows(self):
+        return self.settings["snow"] and time.localtime(time.time()).tm_mon in (12, 1, 2)
+
     async def step(self):
         now, on = time.time(), self.now
         d = self.settings["show"]["santa"] and self.santa()
         if d and d["phase"] == "there" and self.src.once(("santa", d["at"]["city"]), 48):
-            self.state.alert("santa", {**d, "view": "city"}, 12)
+            self.state.alert("santa", {**d, "view": "city"}, 13)
         if d and d["here"] and self.src.once(("santa", "here"), 48):
             self.state.alert("santa", d, 25)
         news = self.news(now)
@@ -233,7 +238,9 @@ class Wall:
         c, t = Canvas(), time.time() - s.came
         scenes.draw(s.key, c, time.time() - s.began, s.data if s.kind == "sample" else self.fresh(s), self.logos)
         img = c.img
-        if t < 0.45 and self.from_img:
+        if self.from_img and t < LASTS and s.key != "doorbell" and self.snows():
+            img = snowfall(self.from_img, img, t, int(s.came))
+        elif t < 0.45 and self.from_img:
             # the new screen pushes the old one up
             edge = int(H * scenes.ease(t / 0.45))
             both = Image.new("RGB", (W, H))
@@ -495,8 +502,9 @@ async def settings(request):
     for k in ("off_from", "off_to"):
         if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(b.get(k))):
             s[k] = b[k]
-    if "dim_for_tv" in b:
-        s["dim_for_tv"] = bool(b["dim_for_tv"])
+    for k in ("dim_for_tv", "snow"):
+        if k in b:
+            s[k] = bool(b[k])
     if "airport" in b:
         a = airport.find(b["airport"])
         if not a:

@@ -1,5 +1,4 @@
 """Drawing on a 128x64 LED wall (FlightWall Mini): bitmap fonts (BDF), logos and small pictures."""
-import math
 import os
 import unicodedata
 from functools import lru_cache
@@ -162,22 +161,6 @@ class Canvas:
         if part > 0:
             self.d.rectangle((x0, y, x0 + max(1, round((x1 - x0) * min(1, part))) - 1, y + h - 1), fill=color)
 
-    def compass(self, cx, cy, r, bearing, color=AMBER):
-        """A small dial whose needle points where to look."""
-        a = math.radians(bearing)
-        if r < 7:
-            # too small for a dial: an arrow that points there
-            tip, tail = [(cx + math.sin(a) * k, cy - math.cos(a) * k) for k in (r, -r)]
-            self.d.line((tail, tip), fill=color)
-            for s in (2.4, -2.4):
-                self.d.line((tip, (tip[0] + math.sin(a + s) * (r - 1), tip[1] - math.cos(a + s) * (r - 1))), fill=color)
-            return
-        self.d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=DIM)
-        self.d.point((cx, cy - r), fill=WHITE)
-        tip = (cx + math.sin(a) * (r - 2), cy - math.cos(a) * (r - 2))
-        back = [(cx + math.sin(a + s) * (r - 5), cy - math.cos(a + s) * (r - 5)) for s in (2.5, -2.5)]
-        self.d.polygon([tip, back[0], (cx, cy), back[1]], fill=color)
-
     def frame(self, color, n=1):
         for i in range(n):
             self.d.rectangle((i, i, W - 1 - i, H - 1 - i), outline=color)
@@ -214,6 +197,43 @@ PLANE_ROWS = [
 def plane(color=WHITE):
     """Seen from above, flying to the right."""
     return sprite(PLANE_ROWS, color)
+
+
+STRAIGHT_ROWS = [
+    "....#......",
+    "....##.....",
+    "#...##.....",
+    "##..###....",
+    "##########.",
+    "###########",
+    "##########.",
+    "##..###....",
+    "#...##.....",
+    "....##.....",
+    "....#......",
+]
+SLANTED_ROWS = [
+    ".........##",
+    "........###",
+    ".......###.",
+    "#########..",
+    "..######...",
+    "....####...",
+    "...#####...",
+    "#####.##...",
+    ".###..##...",
+    ".###...#...",
+    "...#...#...",
+]
+
+
+@lru_cache(maxsize=16)
+def heading(degrees, color=WHITE):
+    """A small plane that flies the way this one does, in steps of 45 degrees: every dot counts at this size, so none of them is smudged."""
+    step = round(degrees / 45) % 8
+    img = sprite(SLANTED_ROWS if step % 2 else STRAIGHT_ROWS, color)
+    turns = (step // 2 if step % 2 else step // 2 - 1) % 4        # one looks up and to the right, the other to the right
+    return img.transpose((None, Image.ROTATE_270, Image.ROTATE_180, Image.ROTATE_90)[turns]) if turns else img
 
 
 SLEIGH_ROWS = [

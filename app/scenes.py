@@ -6,7 +6,7 @@ import time
 
 import segno
 
-from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, house, open_book, plane, reindeer, sleigh, width, wrap
+from .draw import AMBER, BIG, DIM, FAINT, GOLD, GREEN, H, HUGE, LARGE, MEDIUM, MONO, RED, SEMI, SKY, SMALL, SMALL_LIGHT, SOFT, W, WHITE, bell, big_plane, heading, house, open_book, plane, reindeer, sleigh, width, wrap
 
 TOP = W - width("12:59", SMALL) - 6     # how far the first line may go: the time is in the upper right corner of every screen
 COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -44,18 +44,28 @@ def _logo(c, d, logos, x, y, size):
     return img is not None
 
 
-def _where(c, y, d, color=AMBER, x=2, right=W - 1):
-    """Last line for a plane: an arrow to where to look, how far, how high."""
+def _where(c, y, d, color=AMBER, x=2, right=W - 1, look="Look "):
+    """Last line for a plane: where to look, how far, how high. Only words say where to look, because everybody takes an arrow for the way
+    the plane flies. That is what the small plane next to the height shows."""
+    end = x
     if d.get("bearing") is not None:
-        c.compass(x + 5, y - 4, 5, d["bearing"], color)
-        c.text(x + 15, y, f"{compass_word(d['bearing'])} {d['miles']:.0f} mi", SMALL, color)
-    if d.get("alt") is not None:
-        text = f"{d['alt']:,} ft"
-        c.text(right, y, text, SMALL_LIGHT, SOFT, "r")
-        climb = d.get("climb") or 0
-        if abs(climb) > 250:
-            cx, up = right - width(text, SMALL_LIGHT) - 6, 2 if climb > 0 else -2
-            c.d.polygon([(cx - 2, y - 4 + up // 2), (cx + 2, y - 4 + up // 2), (cx, y - 4 - up // 2)], fill=GREEN if climb > 0 else AMBER)
+        spot = f"{compass_word(d['bearing'])} {d['miles']:.0f} mi"
+        far = right - 16 - width("38,000 ft", SMALL_LIGHT) - x
+        say = "Right above" if d["miles"] < 0.5 else look + spot if width(look + spot, SMALL_LIGHT) <= far else spot
+        end = x + c.text(x, y, say, _big(say, far, SMALL, SMALL_LIGHT), color)
+    if d.get("alt") is None:
+        return
+    text = f"{d['alt']:,} ft"
+    left = right - width(text, SMALL_LIGHT)
+    c.text(right, y, text, SMALL_LIGHT, SOFT, "r")
+    if d.get("track") is not None:
+        img = heading(d["track"])
+        left -= img.width + 3
+        c.picture(img, left, y - 4 - img.height // 2)
+    climb = d.get("climb") or 0
+    if abs(climb) > 250 and left - end > 8:
+        cx, up = left - 4, 2 if climb > 0 else -2
+        c.d.polygon([(cx - 2, y - 4 + up // 2), (cx + 2, y - 4 + up // 2), (cx, y - 4 - up // 2)], fill=GREEN if climb > 0 else AMBER)
 
 
 def _route(c, x, y, d):
@@ -123,7 +133,7 @@ def friend_overhead(c, t, d, logos):
     line = f"That's {d['who']}"
     c.scroll(38, 28, W - 42, line, _big(line, W - 42, MEDIUM, SEMI, SMALL), WHITE, t)
     c.scroll(38, 41, W - 42, " · ".join(s for s in (d.get("number"), f"{d['from']['city']} to {d['to']['city']}") if s), SMALL_LIGHT, SOFT, t)
-    _where(c, 57, d, x=5, right=W - 5)
+    _where(c, 57, d, x=5, right=W - 5, look="")
 
 
 def rare(c, t, d, logos):

@@ -3,7 +3,7 @@ Pole for the first midnight of December 25 on earth, goes west around the world 
 import functools
 import time
 import zoneinfo
-from datetime import datetime
+from datetime import datetime, timezone
 
 from .geo import miles
 
@@ -104,39 +104,20 @@ def _places():
             yield zone, {"city": city, "lat": float(lat), "lon": float(lon)}
 
 
-def _shortest(nights):
-    """The places of each night in the order with the fewest miles for the whole trip."""
-    far = lambda a, b: miles(a["lat"], a["lon"], b["lat"], b["lon"])
-    ways = [(0, [])]                   # (miles, places): the best way up to now for each place the last night can end in
-    for places in nights:
-        n = len(places)
-        between = [[far(a, b) for b in places] for a in places]
-        # the best way through some of tonight's places (one bit each) that ends in place i
-        best = {(1 << i, i): min(((m + (far(way[-1], p) if way else 0), way + [p]) for m, way in ways), key=lambda w: w[0]) for i, p in enumerate(places)}
-        for been in range(1, 1 << n):
-            for i in range(n):
-                if been >> i & 1:
-                    m, way = best[been, i]
-                    for j in range(n):
-                        if not been >> j & 1 and ((been | 1 << j, j) not in best or m + between[i][j] < best[been | 1 << j, j][0]):
-                            best[been | 1 << j, j] = m + between[i][j], way + [places[j]]
-        ways = [best[(1 << n) - 1, i] for i in range(n)]
-    return min(ways, key=lambda w: w[0])[1]
-
-
 @functools.lru_cache(maxsize=4)
 def route(year, lat, lon):
-    """Every stop as (from when, until when, place). Places with the same midnight share the time until the next one."""
+    """Every stop as (from when, until when, place). Places with the same midnight share the time until the next one, and
+    he goes through them the way the night does: the one farthest east first, then west, however far north or south it is."""
     nights = {time.mktime((year, 12, 25, 0, 0, 0, 0, 0, -1)): [{"city": HOME, "lat": lat, "lon": lon}]}
     for zone, p in _places():
         if miles(lat, lon, p["lat"], p["lon"]) > 25:         # our own town: he comes to our house there
             nights.setdefault(datetime(year, 12, 25, tzinfo=zoneinfo.ZoneInfo(zone)).timestamp(), []).append(p)
-    starts = sorted(nights)
-    out, places = [], iter(_shortest([nights[s] for s in starts]))
+    out, starts, greenwich = [], sorted(nights), datetime(year, 12, 25, tzinfo=timezone.utc).timestamp()
     for start, end in zip(starts, starts[1:] + [starts[-1] + 1800]):
+        middle = (greenwich - start) / 240                   # where on earth the middle of this night is; a degree is 4 minutes
         each = (end - start) / len(nights[start])
-        for _ in nights[start]:
-            out.append((start, start + each * STOP, next(places)))
+        for p in sorted(nights[start], key=lambda p: -((p["lon"] - middle + 180) % 360)):
+            out.append((start, start + each * STOP, p))
             start += each
     return out
 

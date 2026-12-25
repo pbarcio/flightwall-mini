@@ -340,14 +340,11 @@ class InTurn(unittest.TestCase):
             self.assertTrue(all(a[0] < a[1] <= b[0] for a, b in zip(r, r[1:])))                                     # never in two places
             here = [s for s in r if s[2]["city"] == santa.HOME]; self.assertEqual(len(here), 1); self.assertTrue(midnight <= here[0][0] < midnight + 3600)
             self.assertFalse(any(miles(lat, lon, p["lat"], p["lon"]) < 25 for _, _, p in r if p["city"] != santa.HOME))
-            # no detours: no place would be better at another time of the same night
+            # with the night: every place at its own midnight, and among those with the same one never back to the east
             night = {p["city"]: datetime.datetime(2026, 12, 25, tzinfo=zoneinfo.ZoneInfo(zone)).timestamp() for zone, p in santa._places()} | {santa.HOME: midnight}
-            far = lambda way: sum(miles(a["lat"], a["lon"], b["lat"], b["lon"]) for a, b in zip(way, way[1:])); way = [p for _, _, p in r]; whole = far(way)
             self.assertEqual([night[c] for c in names], sorted(night[c] for c in names))
-            for i, p in enumerate(way):
-                rest = way[:i] + way[i + 1:]
-                for k in range(len(way)):
-                    if night[names[k]] == night[names[i]]: self.assertGreaterEqual(far(rest[:k] + [p] + rest[k:]) + .01, whole, (p["city"], k))
+            for (_, _, a), (_, _, b) in zip(r, r[1:]):
+                if night[a["city"]] == night[b["city"]]: self.assertLess((a["lon"] - b["lon"]) % 360, 180, (a["city"], b["city"]))
             # every ten minutes: only at Christmas, a picture each time, and the gifts only get more
             had, seen = 0, set()
             for now in range(int(at(2026, 12, 22)), int(at(2026, 12, 28)), 600):
